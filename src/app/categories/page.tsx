@@ -66,9 +66,7 @@ function CategoriesContent() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {categories.map((category) => (
-          <div key={category.id} className="flex flex-col gap-4">
-            <CategoryCard category={category} />
-          </div>
+          <CategoryCard key={category.id} category={category} />
         ))}
       </div>
     </div>
