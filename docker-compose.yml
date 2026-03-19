@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: siger-postgres
+    environment:
+      POSTGRES_USER: siger_user
+      POSTGRES_PASSWORD: siger_pass
+      POSTGRES_DB: siger_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - siger_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siger_user -d siger_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    container_name: siger-redis
+    ports:
+      - "6379:6379"
+
+  minio:
+    image: minio/minio:latest
+    container_name: siger-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - siger_minio_data:/data
+
+  backend:
+    build:
+      context: ./siger-backend
+    container_name: siger-backend
+    env_file:
+      - ./siger-backend/.env.docker
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - redis
+      - minio
+    command:
+      [
+        "sh",
+        "-c",
+        "set -e; until pg_isready -h postgres -p 5432 -U siger_user; do echo waiting for postgres; sleep 2; done; if [ ! -f dist/src/main.js ]; then npm run build; fi; npx prisma db push; node dist/src/main.js",
+      ]
+
+  frontend:
+    build:
+      context: ./SIGER-frontend
+    container_name: siger-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  siger_postgres_data:
+  siger_minio_data:

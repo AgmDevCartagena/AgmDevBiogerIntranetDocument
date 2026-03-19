@@ -1,0 +1,110 @@
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(EDITOR)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+
+  documents    Document[]      @relation("UploadedBy")
+  processes    ProcessEditor[]
+  historyEdits DocumentHistory[]
+
+  @@map("users")
+}
+
+model Process {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  documents Document[]
+  editors   ProcessEditor[]
+
+  @@map("processes")
+}
+
+model ProcessEditor {
+  id        String   @id @default(cuid())
+  processId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  process Process @relation(fields: [processId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([processId, userId])
+  @@index([processId])
+  @@index([userId])
+  @@map("process_editors")
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  code          String
+  name          String
+  version       String
+  publishedAt   DateTime
+  fileUrl       String
+  fileName      String
+  fileMimeType  String
+  fileSizeBytes Int
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+
+  processId    String
+  process      Process  @relation(fields: [processId], references: [id])
+  uploadedById String
+  uploadedBy   User     @relation("UploadedBy", fields: [uploadedById], references: [id])
+
+  history DocumentHistory[]
+
+  @@index([processId])
+  @@index([code])
+  @@index([name])
+  @@map("documents")
+}
+
+model DocumentHistory {
+  id            String   @id @default(cuid())
+  documentId    String
+  version       String
+  fileUrl       String
+  fileName      String
+  fileMimeType  String
+  fileSizeBytes Int
+  changedAt     DateTime @default(now())
+  changedById   String
+
+  document  Document @relation(fields: [documentId], references: [id])
+  changedBy User     @relation(fields: [changedById], references: [id])
+
+  @@index([documentId])
+  @@index([changedById])
+  @@map("document_history")
+}

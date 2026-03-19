@@ -1,0 +1,46 @@
+# Monorepo ignores
+.DS_Store
+Thumbs.db
+
+# Dependency directories
+node_modules/
+SIGER-frontend/node_modules/
+siger-backend/node_modules/
+
+# Build outputs
+dist/
+SIGER-frontend/dist/
+siger-backend/dist/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files
+.env
+.env.*
+!.env.example
+siger-backend/.env
+siger-backend/.env.*
+!siger-backend/.env.example
+SIGER-frontend/.env
+SIGER-frontend/.env.*
+!SIGER-frontend/.env.example
+
+# Editor
+.vscode/
+
+# Local tooling metadata
+.agents/
+.claude/
+**/.agent/
+
+# Local databases/uploads
+*.db
+siger-backend/uploads/
+
+# Keep nested git backups out of the monorepo index
+.git-nested-backup/
