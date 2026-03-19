@@ -1,25 +1,31 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
+import { setupTestApp, TestContext } from './helpers/test-setup';
 
-describe('AppController (e2e)', () => {
-  let app: INestApplication<App>;
+describe('App (e2e)', () => {
+  let ctx: TestContext;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
+  beforeAll(async () => {
+    ctx = await setupTestApp();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  afterAll(async () => {
+    await ctx.app.close();
+  });
+
+  it('should bootstrap the application', () => {
+    expect(ctx.app).toBeDefined();
+    expect(ctx.app.getHttpServer()).toBeDefined();
+  });
+
+  it('public endpoints should be accessible without auth', async () => {
+    ctx.mockPrisma.process.findMany.mockResolvedValue([]);
+
+    const res = await request(ctx.app.getHttpServer()).get('/api/v1/processes');
+    expect(res.status).toBe(200);
+  });
+
+  it('protected endpoints should reject unauthenticated requests', async () => {
+    const res = await request(ctx.app.getHttpServer()).get('/api/v1/users');
+    expect(res.status).toBe(401);
   });
 });
