@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { DocumentService } from './document.service';
 import { PrismaService } from 'src/prisma.service';
-import { StorageService } from './storage.service';
+import { StorageService } from './storage/storage.service';
 
 const mockDoc = {
   id: 'doc-1',

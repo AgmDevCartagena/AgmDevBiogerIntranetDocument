@@ -7,7 +7,7 @@ import 'multer';
 import { PrismaService } from 'src/prisma.service';
 import { randomUUID } from 'crypto';
 import { extname } from 'path';
-import { StorageService } from './storage.service';
+import { StorageService } from './storage/storage.service';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 const ALLOWED_MIME_TYPES = [

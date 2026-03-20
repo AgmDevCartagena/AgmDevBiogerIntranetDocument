@@ -2,8 +2,6 @@ import {
   NotFoundException,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
-import { MinioService } from './minio.service';
 
 // Must mock minio before importing StorageService (which imports MinioService → minio)
 jest.mock('minio', () => ({
