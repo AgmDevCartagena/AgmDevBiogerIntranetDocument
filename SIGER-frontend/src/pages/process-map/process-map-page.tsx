@@ -167,7 +167,7 @@ function ProcessMapPage() {
   }, [setBreadcrumbs]);
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-4">
+    <section className="mx-auto w-full space-y-4">
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <CardTitle className="text-2xl md:text-3xl">
@@ -180,19 +180,18 @@ function ProcessMapPage() {
       </Card>
 
       <Card>
-        <CardContent className="p-2 sm:p-4">
+        <CardContent className="p-0">
           <div className="relative w-full select-none">
             <img
               src="/mapa-de-procesos.svg"
               alt="Mapa de procesos organizacional"
-              className="block w-full h-auto"
+              className="block w-full h-auto pointer-events-none"
               draggable={false}
             />
             <svg
               className="absolute inset-0 w-full h-full"
               viewBox="0 0 850.39 480.49"
               preserveAspectRatio="xMidYMid meet"
-              style={{ pointerEvents: 'none' }}
               aria-hidden="true"
             >
               <defs>
