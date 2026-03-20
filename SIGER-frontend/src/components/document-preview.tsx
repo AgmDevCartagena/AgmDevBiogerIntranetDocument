@@ -9,8 +9,18 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { IconDownload } from '@tabler/icons-react';
+import {
+  IconDownload,
+  IconZoomIn,
+  IconZoomOut,
+  IconZoomReset,
+} from '@tabler/icons-react';
 import { apiUrl } from '@/lib/api';
+import {
+  TransformWrapper,
+  TransformComponent,
+  useControls,
+} from 'react-zoom-pan-pinch';
 
 export type PreviewDoc = {
   id: string;
@@ -90,13 +100,35 @@ export function DocumentPreviewDialog({
               className="h-full w-full rounded-md border"
             />
           ) : nativeKind === 'image' ? (
-            <div className="flex h-full items-center justify-center overflow-auto">
-              <img
-                src={viewUrl}
-                alt={doc.name}
-                className="max-h-full max-w-full rounded-md object-contain"
-              />
-            </div>
+            <TransformWrapper
+              initialScale={1}
+              minScale={1}
+              maxScale={5}
+              centerOnInit
+            >
+              <div className="flex h-full flex-col gap-2">
+                <ImageZoomControls />
+                <div className="flex-1 overflow-hidden rounded-md">
+                  <TransformComponent
+                    wrapperStyle={{ width: '100%', height: '100%' }}
+                    contentStyle={{
+                      width: '100%',
+                      height: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <img
+                      src={viewUrl}
+                      alt={doc.name}
+                      draggable={false}
+                      className="max-h-full max-w-full rounded-md object-contain"
+                    />
+                  </TransformComponent>
+                </div>
+              </div>
+            </TransformWrapper>
           ) : isDocx ? (
             <DocxViewer url={viewUrl} downloadUrl={downloadUrl} />
           ) : (
@@ -105,6 +137,38 @@ export function DocumentPreviewDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ImageZoomControls() {
+  const { zoomIn, zoomOut, resetTransform } = useControls();
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => zoomIn()}
+        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        title="Acercar"
+      >
+        <IconZoomIn size={18} />
+      </button>
+      <button
+        type="button"
+        onClick={() => zoomOut()}
+        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        title="Alejar"
+      >
+        <IconZoomOut size={18} />
+      </button>
+      <button
+        type="button"
+        onClick={() => resetTransform()}
+        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        title="Restablecer"
+      >
+        <IconZoomReset size={18} />
+      </button>
+    </div>
   );
 }
 
