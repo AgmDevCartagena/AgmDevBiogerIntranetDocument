@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -27,13 +29,21 @@ import {
   IconEye,
   IconDownload,
   IconHistory,
+  IconUpload,
+  IconTrash,
+  IconFile,
 } from '@tabler/icons-react';
 import {
   useDocumentPreview,
   DocumentPreviewDialog,
 } from '@/components/document-preview';
 
-type ProcessSummary = { name: string; slug: string };
+type ProcessSummary = {
+  name: string;
+  slug: string;
+  objective: DocumentItem | null;
+  characterization: DocumentItem | null;
+};
 
 type DocumentItem = {
   id: string;
@@ -77,16 +87,19 @@ export default function AdminProcessesPage() {
       .finally(() => setListLoading(false));
   }, []);
 
-  const loadDocuments = useCallback(async (slug: string) => {
+  const loadDetail = useCallback(async (slug: string) => {
     setContentLoading(true);
     setError(null);
     try {
-      const docs = await apiFetch<DocumentItem[]>(
-        `/processes/${slug}/documents`,
-      );
+      const [proc, docs] = await Promise.all([
+        apiFetch<ProcessSummary>(`/processes/${slug}`),
+        apiFetch<DocumentItem[]>(`/processes/${slug}/documents`),
+      ]);
       setDocuments(docs);
+      return proc;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar documentos');
+      setError(e instanceof Error ? e.message : 'Error al cargar proceso');
+      return null;
     } finally {
       setContentLoading(false);
     }
@@ -107,9 +120,13 @@ export default function AdminProcessesPage() {
     }
   }, []);
 
-  function goToDetail(process: ProcessSummary) {
-    setView({ kind: 'detail', process });
-    loadDocuments(process.slug);
+  async function goToDetail(process: ProcessSummary) {
+    const updated = await loadDetail(process.slug);
+    if (updated) {
+      setView({ kind: 'detail', process: updated });
+    } else {
+      setView({ kind: 'detail', process });
+    }
   }
 
   function goToHistory(process: ProcessSummary, doc: DocumentItem) {
@@ -123,8 +140,7 @@ export default function AdminProcessesPage() {
       setView({ kind: 'list' });
     } else {
       const process = view.process;
-      setView({ kind: 'detail', process });
-      loadDocuments(process.slug);
+      goToDetail(process);
     }
   }
 
@@ -157,13 +173,32 @@ export default function AdminProcessesPage() {
         return <ProcessList processes={processes} onSelect={goToDetail} />;
       case 'detail':
         return (
-          <DocumentList
-            documents={documents}
-            onEdit={(doc) =>
-              setView({ kind: 'edit', process: view.process, doc })
-            }
-            onHistory={(doc) => goToHistory(view.process, doc)}
-          />
+          <>
+            <SpecialDocumentsSection
+              process={view.process}
+              onRefresh={() => goToDetail(view.process)}
+            />
+            <Separator className="my-6" />
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold">Documentos asociados</h3>
+              <Button
+                size="sm"
+                onClick={() =>
+                  setView({ kind: 'create', process: view.process })
+                }
+              >
+                <IconPlus size={16} className="mr-1" />
+                Nuevo documento
+              </Button>
+            </div>
+            <DocumentList
+              documents={documents}
+              onEdit={(doc) =>
+                setView({ kind: 'edit', process: view.process, doc })
+              }
+              onHistory={(doc) => goToHistory(view.process, doc)}
+            />
+          </>
         );
       case 'create':
         return (
@@ -202,17 +237,6 @@ export default function AdminProcessesPage() {
                 {headerTitle}
               </CardTitle>
             </div>
-            {view.kind === 'detail' && (
-              <Button
-                size="sm"
-                onClick={() =>
-                  setView({ kind: 'create', process: view.process })
-                }
-              >
-                <IconPlus size={16} className="mr-1" />
-                Nuevo documento
-              </Button>
-            )}
           </div>
         </CardHeader>
       </Card>
@@ -225,6 +249,132 @@ export default function AdminProcessesPage() {
 }
 
 // --- Sub-components ---
+
+function SpecialDocumentsSection({
+  process,
+  onRefresh,
+}: {
+  process: ProcessSummary;
+  onRefresh: () => void;
+}) {
+  return (
+    <div className="grid gap-6 sm:grid-cols-2">
+      <SpecialDocUpload
+        label="Objetivo del proceso"
+        description="Solo PDF e imágenes. Este documento describe el objetivo del proceso."
+        document={process.objective}
+        endpoint={`/processes/${process.slug}/objective`}
+        onRefresh={onRefresh}
+      />
+      <SpecialDocUpload
+        label="Caracterización"
+        description="Solo PDF e imágenes. Este documento describe la caracterización del proceso."
+        document={process.characterization}
+        endpoint={`/processes/${process.slug}/characterization`}
+        onRefresh={onRefresh}
+      />
+    </div>
+  );
+}
+
+function SpecialDocUpload({
+  label,
+  description,
+  document,
+  endpoint,
+  onRefresh,
+}: {
+  label: string;
+  description: string;
+  document: DocumentItem | null;
+  endpoint: string;
+  onRefresh: () => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await apiFetch(endpoint, { method: 'POST', body: formData });
+      onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al subir archivo');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleRemove() {
+    setError(null);
+    try {
+      await apiFetch(endpoint, { method: 'DELETE' });
+      onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al remover');
+    }
+  }
+
+  return (
+    <div className="rounded-lg border p-4 space-y-3">
+      <div>
+        <h4 className="text-sm font-semibold">{label}</h4>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      {document ? (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <IconFile size={18} className="shrink-0 text-muted-foreground" />
+            <span className="truncate text-sm">{document.fileName}</span>
+            <Badge variant="secondary" className="shrink-0">
+              v{document.version}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button variant="ghost" size="icon" title="Descargar" asChild>
+              <a
+                href={apiUrl(
+                  `/documents/${document.id}/download?disposition=attachment`,
+                )}
+                download
+              >
+                <IconDownload size={16} />
+              </a>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Remover"
+              onClick={handleRemove}
+            >
+              <IconTrash size={16} />
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground transition-colors hover:bg-muted">
+            <IconUpload size={18} />
+            {uploading ? 'Subiendo...' : 'Seleccionar archivo'}
+            <input
+              type="file"
+              accept="application/pdf,image/*"
+              className="hidden"
+              onChange={handleUpload}
+              disabled={uploading}
+            />
+          </label>
+        </div>
+      )}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
 
 function ProcessList({
   processes,

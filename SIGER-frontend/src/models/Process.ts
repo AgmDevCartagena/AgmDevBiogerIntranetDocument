@@ -4,6 +4,7 @@ export type Process = {
   id: string;
   slug: string;
   name: string;
-  description: string | null;
+  objective: Document | null;
+  characterization: Document | null;
   documents: Document[];
 };

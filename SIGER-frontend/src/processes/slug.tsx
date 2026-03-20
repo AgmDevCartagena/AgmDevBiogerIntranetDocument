@@ -2,31 +2,85 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBreadcrumb } from '@/context/BreadcrumbContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import DocumentsTable from '@/documents/documents-table';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, apiUrl } from '@/lib/api';
+import type { Process } from '@/models/Process';
 import type { Document } from '@/models/Document';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
+import { cn } from '@/lib/utils';
+import {
+  IconTarget,
+  IconFileDescription,
+  IconFiles,
+} from '@tabler/icons-react';
 
-type ProcessDetail = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  documents: Document[];
-};
+type Tab = 'objective' | 'characterization' | 'documents';
+
+const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
+  { key: 'objective', label: 'Objetivo del Proceso', icon: IconTarget },
+  {
+    key: 'characterization',
+    label: 'Caracterización',
+    icon: IconFileDescription,
+  },
+  { key: 'documents', label: 'Documentos Asociados', icon: IconFiles },
+];
+
+function DocumentViewer({ doc }: { doc: Document | null }) {
+  if (!doc) {
+    return (
+      <div className="flex h-64 items-center justify-center text-muted-foreground">
+        No hay documento cargado para esta sección.
+      </div>
+    );
+  }
+
+  const viewUrl = apiUrl(`/documents/${doc.id}/download`);
+  const isPdf = doc.fileMimeType === 'application/pdf';
+  const isImage = doc.fileMimeType.startsWith('image/');
+
+  if (isPdf) {
+    return (
+      <iframe
+        src={viewUrl}
+        title={doc.name}
+        className="h-[75vh] w-full rounded-md border"
+      />
+    );
+  }
+
+  if (isImage) {
+    return (
+      <div className="flex items-center justify-center overflow-auto rounded-md border bg-muted/30 p-4">
+        <img
+          src={viewUrl}
+          alt={doc.name}
+          className="max-h-[75vh] max-w-full rounded-md object-contain"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-64 items-center justify-center text-muted-foreground">
+      Vista previa no disponible para este tipo de archivo.
+    </div>
+  );
+}
 
 function ProcessPage() {
   const { slug } = useParams<{ slug: string }>();
   const { setBreadcrumbs } = useBreadcrumb();
-  const [process, setProcess] = useState<ProcessDetail | null>(null);
+  const [process, setProcess] = useState<Process | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>('objective');
 
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
 
-    apiFetch<ProcessDetail>(`/processes/${slug}`)
+    apiFetch<Process>(`/processes/${slug}`)
       .then((data) => {
         if (!cancelled) {
           setProcess(data);
@@ -56,15 +110,14 @@ function ProcessPage() {
             <Skeleton className="h-9 w-64" />
           </CardHeader>
         </Card>
-        <Card>
-          <CardContent>
-            <div className="space-y-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <div className="grid gap-4 md:grid-cols-[240px_1fr]">
+          <div className="space-y-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+          <Skeleton className="h-96 w-full" />
+        </div>
       </section>
     );
   }
@@ -81,6 +134,14 @@ function ProcessPage() {
     );
   }
 
+  // Filter associated documents (exclude objective and characterization)
+  const specialIds = new Set<string>();
+  if (process?.objective) specialIds.add(process.objective.id);
+  if (process?.characterization) specialIds.add(process.characterization.id);
+  const associatedDocs = (process?.documents ?? []).filter(
+    (d) => !specialIds.has(d.id),
+  );
+
   return (
     <section className="mx-auto w-full max-w-7xl space-y-4">
       <Card className="border-border/70 bg-card">
@@ -91,11 +152,46 @@ function ProcessPage() {
         </CardHeader>
       </Card>
 
-      <Card>
-        <CardContent>
-          <DocumentsTable data={process?.documents ?? []} />
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 md:grid-cols-[240px_1fr]">
+        {/* Sidebar */}
+        <nav className="flex flex-col gap-1 rounded-lg border bg-card p-2">
+          {TABS.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={cn(
+                'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors text-left',
+                activeTab === tab.key
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              <tab.icon size={18} />
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Content */}
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {TABS.find((t) => t.key === activeTab)?.label}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {activeTab === 'objective' && (
+              <DocumentViewer doc={process?.objective ?? null} />
+            )}
+            {activeTab === 'characterization' && (
+              <DocumentViewer doc={process?.characterization ?? null} />
+            )}
+            {activeTab === 'documents' && (
+              <DocumentsTable data={associatedDocs} />
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </section>
   );
 }
