@@ -8,5 +8,6 @@ import { StorageService } from './storage/storage.service';
 @Module({
   controllers: [DocumentController],
   providers: [DocumentService, PrismaService, MinioService, StorageService],
+  exports: [DocumentService],
 })
 export class DocumentModule {}

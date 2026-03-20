@@ -1,6 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma.service';
 
+const DOCUMENT_SELECT = {
+  id: true,
+  code: true,
+  name: true,
+  version: true,
+  publishedAt: true,
+  fileName: true,
+  fileMimeType: true,
+  fileSizeBytes: true,
+};
+
 @Injectable()
 export class ProcessService {
   constructor(private prisma: PrismaService) {}
@@ -11,11 +22,8 @@ export class ProcessService {
       select: {
         name: true,
         slug: true,
-        goal: true,
-        responsible: true,
-        whenBegin: true,
-        whenEnd: true,
-        charectirization: true,
+        objective: { select: DOCUMENT_SELECT },
+        characterization: { select: DOCUMENT_SELECT },
       },
       orderBy: { name: 'asc' },
     });
@@ -25,34 +33,21 @@ export class ProcessService {
     return this.prisma.process.findUnique({
       where: { slug, isActive: true, deletedAt: null },
       include: {
+        objective: { select: DOCUMENT_SELECT },
+        characterization: { select: DOCUMENT_SELECT },
         documents: {
           where: { isActive: true, deletedAt: null },
-          select: {
-            id: true,
-            code: true,
-            name: true,
-            process: { select: { name: true } },
-            version: true,
-            publishedAt: true,
-            fileName: true,
-            fileMimeType: true,
-            fileSizeBytes: true,
-          },
+          select: DOCUMENT_SELECT,
           orderBy: { code: 'asc' },
         },
       },
     });
   }
 
-  async modifyBySlug(
+  async setSpecialDocument(
     slug: string,
-    data: {
-      goal?: string;
-      responsible?: string;
-      whenBegin?: string;
-      whenEnd?: string;
-      charectirization?: Express.Multer.File;
-    },
+    relation: 'objectiveId' | 'characterizationId',
+    documentId: string,
   ) {
     const process = await this.prisma.process.findUnique({
       where: { slug, isActive: true, deletedAt: null },
@@ -61,13 +56,22 @@ export class ProcessService {
 
     return this.prisma.process.update({
       where: { slug },
-      data: {
-        goal: data.goal,
-        responsible: data.responsible,
-        whenBegin: data.whenBegin,
-        whenEnd: data.whenEnd,
-        charectirization: data.charectirization,
-      },
+      data: { [relation]: documentId },
+    });
+  }
+
+  async removeSpecialDocument(
+    slug: string,
+    relation: 'objectiveId' | 'characterizationId',
+  ) {
+    const process = await this.prisma.process.findUnique({
+      where: { slug, isActive: true, deletedAt: null },
+    });
+    if (!process) throw new NotFoundException('Proceso no encontrado');
+
+    return this.prisma.process.update({
+      where: { slug },
+      data: { [relation]: null },
     });
   }
 }
