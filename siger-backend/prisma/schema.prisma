@@ -35,13 +35,22 @@ model Process {
   id          String   @id @default(cuid())
   slug        String   @unique
   name        String
-  description String?
+
+  goal        String
+  responsable String
+
+  whenStarted String
+  whenEnded   String
+
+  characterizationId String? @unique
+  characterization Document? @relation("Characterization", fields: [characterizationId], references: [id])
+
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
 
-  documents Document[]
+  documents Document[] @relation("ProcessDocuments")
   editors   ProcessEditor[]
 
   @@map("processes")
@@ -78,7 +87,9 @@ model Document {
   deletedAt     DateTime?
 
   processId    String
-  process      Process  @relation(fields: [processId], references: [id])
+  process      Process  @relation("ProcessDocuments", fields: [processId], references: [id])
+  characterizationOfProcess Process? @relation("Characterization")
+
   uploadedById String
   uploadedBy   User     @relation("UploadedBy", fields: [uploadedById], references: [id])
 
