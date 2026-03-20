@@ -43,6 +43,8 @@ services:
       - ./siger-backend/.env.docker
     ports:
       - "3000:3000"
+    volumes:
+      - ${STORAGE_HOST_PATH:-./storage}:/mnt/storage
     depends_on:
       - postgres
       - redis

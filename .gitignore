@@ -41,6 +41,7 @@ SIGER-frontend/.env.*
 # Local databases/uploads
 *.db
 siger-backend/uploads/
+storage/
 
 # Keep nested git backups out of the monorepo index
 .git-nested-backup/
