@@ -15,8 +15,18 @@ const mockUsers = [
 ];
 
 const mockProcesses = [
-  { name: 'Gestión Comercial', slug: 'gestion-comercial' },
-  { name: 'Gestión Integral', slug: 'gestion-integral' },
+  {
+    name: 'Gestión Comercial',
+    slug: 'gestion-comercial',
+    objective: null,
+    characterization: null,
+  },
+  {
+    name: 'Gestión Integral',
+    slug: 'gestion-integral',
+    objective: null,
+    characterization: null,
+  },
 ];
 
 const mockDocuments = [
@@ -108,7 +118,8 @@ export async function mockApiAsAdmin(page: Page) {
       json: {
         id: 'p1',
         ...process,
-        description: null,
+        objective: null,
+        characterization: null,
         documents: mockDocuments.filter((d) => d.process.slug === slug),
       },
     });
