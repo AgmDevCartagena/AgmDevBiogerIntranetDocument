@@ -1,21 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { GlobalSearch } from '@/components/global-search';
-
-const mockNavigate = vi.fn();
-vi.mock('react-router', () => ({
-  useNavigate: () => mockNavigate,
-}));
+import { ProcessDocumentSearch } from '@/components/global-search';
 
 vi.mock('@/lib/api', () => ({
   apiFetch: vi.fn(),
+  apiUrl: (path: string) => `http://localhost:3000${path}`,
 }));
 
 import { apiFetch } from '@/lib/api';
 const mockApiFetch = vi.mocked(apiFetch);
 
-describe('GlobalSearch', () => {
+const PROCESS_ID = 'proc-123';
+
+describe('ProcessDocumentSearch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -26,23 +24,23 @@ describe('GlobalSearch', () => {
   });
 
   it('renders search input with placeholder', () => {
-    render(<GlobalSearch />);
+    render(<ProcessDocumentSearch processId={PROCESS_ID} />);
     expect(
-      screen.getByPlaceholderText('Buscar documentos...'),
+      screen.getByPlaceholderText('Buscar en este proceso...'),
     ).toBeInTheDocument();
   });
 
   it('does not call API for empty query', async () => {
-    render(<GlobalSearch />);
-    const input = screen.getByPlaceholderText('Buscar documentos...');
+    render(<ProcessDocumentSearch processId={PROCESS_ID} />);
+    const input = screen.getByPlaceholderText('Buscar en este proceso...');
     await userEvent
       .setup({ advanceTimers: vi.advanceTimersByTime })
       .type(input, '   ');
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(1000);
     expect(mockApiFetch).not.toHaveBeenCalled();
   });
 
-  it('calls API after debounce and shows results', async () => {
+  it('calls API with processId after debounce and shows results', async () => {
     const results = [
       {
         id: '1',
@@ -58,15 +56,15 @@ describe('GlobalSearch', () => {
     ];
     mockApiFetch.mockResolvedValueOnce(results);
 
-    render(<GlobalSearch />);
-    const input = screen.getByPlaceholderText('Buscar documentos...');
+    render(<ProcessDocumentSearch processId={PROCESS_ID} />);
+    const input = screen.getByPlaceholderText('Buscar en este proceso...');
 
     fireEvent.change(input, { target: { value: 'Manual' } });
-    vi.advanceTimersByTime(2100);
+    vi.advanceTimersByTime(500);
 
     await waitFor(() => {
       expect(mockApiFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/documents/search'),
+        expect.stringContaining('processId=proc-123'),
       );
     });
 
@@ -75,7 +73,7 @@ describe('GlobalSearch', () => {
     });
   });
 
-  it('navigates on result selection', async () => {
+  it('opens document in new tab on result selection', async () => {
     const results = [
       {
         id: '1',
@@ -90,17 +88,23 @@ describe('GlobalSearch', () => {
       },
     ];
     mockApiFetch.mockResolvedValueOnce(results);
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
 
-    render(<GlobalSearch />);
-    const input = screen.getByPlaceholderText('Buscar documentos...');
+    render(<ProcessDocumentSearch processId={PROCESS_ID} />);
+    const input = screen.getByPlaceholderText('Buscar en este proceso...');
     fireEvent.change(input, { target: { value: 'Manual' } });
-    vi.advanceTimersByTime(2100);
+    vi.advanceTimersByTime(500);
 
     await waitFor(() => {
       expect(screen.getByText('Manual')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByText('Manual'));
-    expect(mockNavigate).toHaveBeenCalledWith('/processes/gestion');
+    expect(openSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/documents/1/download'),
+      '_blank',
+      'noopener',
+    );
+    openSpy.mockRestore();
   });
 });

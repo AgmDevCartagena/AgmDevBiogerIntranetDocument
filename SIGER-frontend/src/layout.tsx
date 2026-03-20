@@ -13,7 +13,6 @@ import { useBreadcrumb, BreadcrumbProvider } from './context/BreadcrumbContext';
 import { ProcessesNavbar } from './components/processes-navbar';
 import { ChevronRight, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from './hooks/useAuth';
-import { GlobalSearch } from './components/global-search';
 
 function LayoutContent() {
   const { breadcrumbs } = useBreadcrumb();
@@ -57,9 +56,7 @@ function LayoutContent() {
             </BreadcrumbList>
           </Breadcrumb>
 
-          <div className="w-1/2 flex items-center gap-4 justify-end">
-            <GlobalSearch />
-
+          <div className="flex items-center gap-4">
             {!loading &&
               (user ? (
                 <div className="flex items-center gap-3 text-white">

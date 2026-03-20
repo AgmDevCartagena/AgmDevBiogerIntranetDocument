@@ -8,10 +8,19 @@ import type { Document } from '@/models/Document';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { cn } from '@/lib/utils';
+import { ProcessDocumentSearch } from '@/components/global-search';
+import {
+  TransformWrapper,
+  TransformComponent,
+  useControls,
+} from 'react-zoom-pan-pinch';
 import {
   IconTarget,
   IconFileDescription,
   IconFiles,
+  IconZoomIn,
+  IconZoomOut,
+  IconZoomReset,
 } from '@tabler/icons-react';
 
 type Tab = 'objective' | 'characterization' | 'documents';
@@ -50,21 +59,74 @@ function DocumentViewer({ doc }: { doc: Document | null }) {
   }
 
   if (isImage) {
-    return (
-      <div className="flex items-center justify-center overflow-auto rounded-md border bg-muted/30 p-4">
-        <img
-          src={viewUrl}
-          alt={doc.name}
-          className="max-h-[75vh] max-w-full rounded-md object-contain"
-        />
-      </div>
-    );
+    return <ImageViewer src={viewUrl} alt={doc.name} />;
   }
 
   return (
     <div className="flex h-64 items-center justify-center text-muted-foreground">
       Vista previa no disponible para este tipo de archivo.
     </div>
+  );
+}
+
+function ImageControls() {
+  const { zoomIn, zoomOut, resetTransform } = useControls();
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => zoomIn()}
+        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        title="Acercar"
+      >
+        <IconZoomIn size={18} />
+      </button>
+      <button
+        type="button"
+        onClick={() => zoomOut()}
+        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        title="Alejar"
+      >
+        <IconZoomOut size={18} />
+      </button>
+      <button
+        type="button"
+        onClick={() => resetTransform()}
+        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+        title="Restablecer"
+      >
+        <IconZoomReset size={18} />
+      </button>
+    </div>
+  );
+}
+
+function ImageViewer({ src, alt }: { src: string; alt: string }) {
+  return (
+    <TransformWrapper initialScale={1} minScale={1} maxScale={5} centerOnInit>
+      <div className="space-y-2">
+        <ImageControls />
+        <div className="h-[75vh] overflow-hidden rounded-md border bg-muted/30">
+          <TransformComponent
+            wrapperStyle={{ width: '100%', height: '100%' }}
+            contentStyle={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <img
+              src={src}
+              alt={alt}
+              draggable={false}
+              className="max-h-[75vh] max-w-full object-contain"
+            />
+          </TransformComponent>
+        </div>
+      </div>
+    </TransformWrapper>
   );
 }
 
@@ -187,7 +249,13 @@ function ProcessPage() {
               <DocumentViewer doc={process?.characterization ?? null} />
             )}
             {activeTab === 'documents' && (
-              <DocumentsTable data={associatedDocs} />
+              <div className="space-y-4">
+                <ProcessDocumentSearch
+                  processId={process!.id}
+                  excludeIds={[...specialIds]}
+                />
+                <DocumentsTable data={associatedDocs} />
+              </div>
             )}
           </CardContent>
         </Card>
