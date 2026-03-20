@@ -17,27 +17,29 @@ export function ProcessesNavbar() {
   const location = useLocation();
 
   return (
-    <nav className="flex justify-center gap-6 flex-wrap border-b bg-card px-4 py-4">
+    <nav className="flex justify-center gap-6 flex-wrap relative border-b bg-card">
       <div className="w-full flex items-center justify-center">
-        <img className="h-36 aspect-video " src="/logo-siger.png" />
+        <img className="w-full " src="/banner.svg" />
       </div>
-      {navItems.map((item) => {
-        const isActive = location.pathname === item.path;
-        return (
-          <Link
-            key={item.path}
-            to={item.path}
-            className={cn(
-              'text-sm font-medium transition-colors',
-              isActive
-                ? 'text-foreground border-b-2 border-primary pb-1'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+      <ul className="flex justify-center gap-6 flex-wrap absolute bottom-0">
+        {navItems.map((item) => {
+          const isActive = location.pathname === item.path;
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={cn(
+                'font-medium transition-colors bg-[oklch(0.28_0.03_234.95)] text-primary rounded-t-md px-3 py-2',
+                isActive
+                  ? 'text-primary border-b-4 border-primary'
+                  : ' hover:text-primary',
+              )}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </ul>
     </nav>
   );
 }
