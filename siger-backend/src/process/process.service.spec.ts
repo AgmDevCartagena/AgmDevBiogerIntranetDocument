@@ -2,16 +2,40 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProcessService } from './process.service';
 import { PrismaService } from 'src/prisma.service';
 
+const DOCUMENT_SELECT = {
+  id: true,
+  code: true,
+  name: true,
+  version: true,
+  publishedAt: true,
+  fileName: true,
+  fileMimeType: true,
+  fileSizeBytes: true,
+};
+
 const mockProcesses = [
-  { name: 'Gestión Comercial', slug: 'gestion-comercial' },
-  { name: 'Gestión de Operaciones', slug: 'gestion-de-operaciones' },
+  {
+    name: 'Gestión Comercial',
+    slug: 'gestion-comercial',
+    objective: null,
+    characterization: null,
+  },
+  {
+    name: 'Gestión de Operaciones',
+    slug: 'gestion-de-operaciones',
+    objective: null,
+    characterization: null,
+  },
 ];
 
 const mockProcessDetail = {
   id: 'proc-1',
   name: 'Gestión Comercial',
   slug: 'gestion-comercial',
-  description: 'Proceso comercial',
+  objectiveId: null,
+  objective: null,
+  characterizationId: null,
+  characterization: null,
   isActive: true,
   deletedAt: null,
   documents: [
@@ -32,6 +56,7 @@ const mockPrisma = {
   process: {
     findMany: jest.fn(),
     findUnique: jest.fn(),
+    update: jest.fn(),
   },
 };
 
@@ -51,7 +76,7 @@ describe('ProcessService', () => {
   });
 
   describe('findAll', () => {
-    it('should return all active processes with name and slug', async () => {
+    it('should return all active processes', async () => {
       mockPrisma.process.findMany.mockResolvedValue(mockProcesses);
 
       const result = await service.findAll();
@@ -59,7 +84,12 @@ describe('ProcessService', () => {
       expect(result).toEqual(mockProcesses);
       expect(mockPrisma.process.findMany).toHaveBeenCalledWith({
         where: { isActive: true, deletedAt: null },
-        select: { name: true, slug: true },
+        select: {
+          name: true,
+          slug: true,
+          objective: { select: DOCUMENT_SELECT },
+          characterization: { select: DOCUMENT_SELECT },
+        },
         orderBy: { name: 'asc' },
       });
     });
@@ -83,18 +113,11 @@ describe('ProcessService', () => {
       expect(mockPrisma.process.findUnique).toHaveBeenCalledWith({
         where: { slug: 'gestion-comercial', isActive: true, deletedAt: null },
         include: {
+          objective: { select: DOCUMENT_SELECT },
+          characterization: { select: DOCUMENT_SELECT },
           documents: {
             where: { isActive: true, deletedAt: null },
-            select: {
-              id: true,
-              code: true,
-              name: true,
-              version: true,
-              publishedAt: true,
-              fileName: true,
-              fileMimeType: true,
-              fileSizeBytes: true,
-            },
+            select: DOCUMENT_SELECT,
             orderBy: { code: 'asc' },
           },
         },

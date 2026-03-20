@@ -2,10 +2,17 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { ProcessController } from './process.controller';
 import { ProcessService } from './process.service';
+import { DocumentService } from 'src/document/document.service';
 
 const mockProcessService = {
   findAll: jest.fn(),
   findBySlug: jest.fn(),
+  setSpecialDocument: jest.fn(),
+  removeSpecialDocument: jest.fn(),
+};
+
+const mockDocumentService = {
+  create: jest.fn(),
 };
 
 describe('ProcessController', () => {
@@ -14,7 +21,10 @@ describe('ProcessController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ProcessController],
-      providers: [{ provide: ProcessService, useValue: mockProcessService }],
+      providers: [
+        { provide: ProcessService, useValue: mockProcessService },
+        { provide: DocumentService, useValue: mockDocumentService },
+      ],
     }).compile();
 
     controller = module.get<ProcessController>(ProcessController);
