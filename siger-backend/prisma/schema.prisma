@@ -36,14 +36,11 @@ model Process {
   slug        String   @unique
   name        String
 
-  goal        String
-  responsable String
-
-  whenStarted String
-  whenEnded   String
+  objectiveId        String? @unique
+  objective          Document? @relation("Objective", fields: [objectiveId], references: [id])
 
   characterizationId String? @unique
-  characterization Document? @relation("Characterization", fields: [characterizationId], references: [id])
+  characterization   Document? @relation("Characterization", fields: [characterizationId], references: [id])
 
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -89,6 +86,7 @@ model Document {
   processId    String
   process      Process  @relation("ProcessDocuments", fields: [processId], references: [id])
   characterizationOfProcess Process? @relation("Characterization")
+  objectiveOfProcess        Process? @relation("Objective")
 
   uploadedById String
   uploadedBy   User     @relation("UploadedBy", fields: [uploadedById], references: [id])
