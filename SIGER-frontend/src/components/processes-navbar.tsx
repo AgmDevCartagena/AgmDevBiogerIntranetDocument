@@ -21,7 +21,7 @@ export function ProcessesNavbar() {
       <div className="w-full">
         <img className="block w-full" src="/banner.svg" alt="" />
       </div>
-      <ul className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-1 px-4 pb-0">
+      <ul className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-1 px-4">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
@@ -30,10 +30,9 @@ export function ProcessesNavbar() {
                 to={item.path}
                 className={cn(
                   'inline-block rounded-t-lg px-5 py-2 text-sm font-semibold tracking-wide transition-all duration-200',
-                  'backdrop-blur-sm border border-b-0 border-white/20',
                   isActive
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'bg-black/40 text-white/90 hover:bg-black/55 hover:text-white',
+                    ? 'bg-primary text-primary-foreground shadow-md'
+                    : 'bg-primary/20 text-white backdrop-blur-sm hover:bg-primary/40',
                 )}
               >
                 {item.label}
