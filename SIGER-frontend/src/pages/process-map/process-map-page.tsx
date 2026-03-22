@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useBreadcrumb } from '@/context/BreadcrumbContext';
 import {
   CROP_STYLE,
@@ -54,17 +54,6 @@ function ProcessMapPage() {
 
   return (
     <section className="mx-auto w-full space-y-4">
-      <Card className="border-border/70 bg-card">
-        <CardHeader>
-          <CardTitle className="text-2xl md:text-3xl">
-            Mapa de Procesos
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Haz clic en un proceso para ver sus documentos asociados.
-          </p>
-        </CardHeader>
-      </Card>
-
       <Card>
         <CardContent className="p-0 overflow-hidden">
           <div className="relative w-full select-none">
