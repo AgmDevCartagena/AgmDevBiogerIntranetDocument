@@ -6,7 +6,7 @@ import { apiFetch, apiUrl } from '@/lib/api';
 import type { Process } from '@/models/Process';
 import type { Document } from '@/models/Document';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useLocation } from 'react-router';
 import { cn } from '@/lib/utils';
 import { ProcessDocumentSearch } from '@/components/global-search';
 import {
@@ -33,6 +33,14 @@ const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
     icon: IconFileDescription,
   },
   { key: 'documents', label: 'Documentos Asociados', icon: IconFiles },
+];
+
+const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
+
+const MANAGEMENT_SLUG = 'gestion-integral';
+const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
+  { key: 'objective', label: 'Alcance', icon: IconTarget },
+  { key: 'characterization', label: 'Políticas del SIG', icon: IconFileDescription },
 ];
 
 function DocumentViewer({ doc }: { doc: Document | null }) {
@@ -132,11 +140,15 @@ function ImageViewer({ src, alt }: { src: string; alt: string }) {
 
 function ProcessPage() {
   const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
   const { setBreadcrumbs } = useBreadcrumb();
   const [process, setProcess] = useState<Process | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('objective');
+
+  const isDocumentOnly = DOCUMENT_ONLY_SLUGS.has(slug ?? '');
+  const isAdmin = location.pathname.startsWith('/admin');
 
   useEffect(() => {
     if (!slug) return;
@@ -204,6 +216,35 @@ function ProcessPage() {
     (d) => !specialIds.has(d.id),
   );
 
+  // For document-only processes (goals/policies) in public view: no sidebar, just the document
+  if (isDocumentOnly && !isAdmin) {
+    return (
+      <section className="mx-auto w-full max-w-7xl space-y-4">
+        <Card className="border-border/70 bg-card">
+          <CardHeader>
+            <CardTitle className="text-2xl md:text-3xl">
+              {process?.name}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-6">
+            <DocumentViewer doc={process?.objective ?? null} />
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
+  // For document-only processes in admin view: single tab renamed
+  const isManagement = slug === MANAGEMENT_SLUG;
+  const visibleTabs = isDocumentOnly
+    ? [{ key: 'objective' as Tab, label: 'Visualización de documento', icon: IconTarget }]
+    : isManagement
+      ? MANAGEMENT_TABS
+      : TABS;
+
   return (
     <section className="mx-auto w-full max-w-7xl space-y-4">
       <Card className="border-border/70 bg-card">
@@ -217,7 +258,12 @@ function ProcessPage() {
       <div className="grid gap-4 md:grid-cols-[240px_1fr]">
         {/* Sidebar */}
         <nav className="flex flex-col gap-1 rounded-lg border bg-card p-2">
-          {TABS.map((tab) => (
+          {isManagement && (
+            <h3 className="px-3 py-2 text-sm font-semibold text-foreground">
+              Gestión Integral
+            </h3>
+          )}
+          {visibleTabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
@@ -238,7 +284,7 @@ function ProcessPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {TABS.find((t) => t.key === activeTab)?.label}
+              {visibleTabs.find((t) => t.key === activeTab)?.label}
             </CardTitle>
           </CardHeader>
           <CardContent>

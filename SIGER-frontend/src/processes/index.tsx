@@ -71,6 +71,8 @@ type View =
   | { kind: 'edit'; process: ProcessSummary; doc: DocumentItem }
   | { kind: 'history'; process: ProcessSummary; doc: DocumentItem };
 
+const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
+
 export default function AdminProcessesPage() {
   const [view, setView] = useState<View>({ kind: 'list' });
   const [processes, setProcesses] = useState<ProcessSummary[]>([]);
@@ -82,7 +84,9 @@ export default function AdminProcessesPage() {
 
   useEffect(() => {
     apiFetch<ProcessSummary[]>('/processes')
-      .then(setProcesses)
+      .then((data) =>
+        setProcesses(data.filter((p) => !DOCUMENT_ONLY_SLUGS.has(p.slug))),
+      )
       .catch((e: Error) => setError(e.message))
       .finally(() => setListLoading(false));
   }, []);

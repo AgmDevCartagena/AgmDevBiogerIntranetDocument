@@ -87,6 +87,13 @@ export const router = createBrowserRouter([
           },
 
           {
+            path: 'document/:slug',
+            Component: lazy(
+              () => import('./admin/document-upload-page'),
+            ),
+          },
+
+          {
             path: 'processes/:slug/:code/edit',
             Component: lazy(
               () => import('./processes/documents/edit-document'),

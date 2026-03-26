@@ -1,6 +1,12 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/hooks/useAuth';
-import { IconFileText, IconUsers, IconLogout } from '@tabler/icons-react';
+import {
+  IconFileText,
+  IconUsers,
+  IconLogout,
+  IconTarget,
+  IconClipboardText,
+} from '@tabler/icons-react';
 import {
   Sidebar,
   SidebarContent,
@@ -25,6 +31,20 @@ const navItems = [
     label: 'Configuración de procesos',
     path: '/admin/processes',
     icon: IconFileText,
+    requiredRole: 'EDITOR' as const,
+  },
+
+  {
+    label: 'Objetivos del SGI',
+    path: '/admin/document/objetivos-del-sgi',
+    icon: IconTarget,
+    requiredRole: 'EDITOR' as const,
+  },
+
+  {
+    label: 'Políticas del SGI',
+    path: '/admin/document/politicas-del-sgi',
+    icon: IconClipboardText,
     requiredRole: 'EDITOR' as const,
   },
 
