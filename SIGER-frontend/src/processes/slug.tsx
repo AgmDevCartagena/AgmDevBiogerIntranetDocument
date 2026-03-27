@@ -38,11 +38,12 @@ const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
 const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
 
 const MANAGEMENT_SLUG = 'gestion-integral';
-const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
-  { key: 'objective', label: 'Gestión Integral', icon: IconTarget },
-  { key: 'scope', label: 'Alcance', icon: IconTarget },
-  { key: 'policy', label: 'Políticas del SIG', icon: IconFileDescription },
-];
+const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] =
+  [
+    { key: 'objective', label: 'Gestión Integral', icon: IconTarget },
+    { key: 'scope', label: 'Alcance', icon: IconTarget },
+    { key: 'policy', label: 'Políticas del SIG', icon: IconFileDescription },
+  ];
 
 function DocumentViewer({ doc }: { doc: Document | null }) {
   if (!doc) {
@@ -243,7 +244,13 @@ function ProcessPage() {
   // For document-only processes in admin view: single tab renamed
   const isManagement = slug === MANAGEMENT_SLUG;
   const visibleTabs = isDocumentOnly
-    ? [{ key: 'objective' as Tab, label: 'Visualización de documento', icon: IconTarget }]
+    ? [
+        {
+          key: 'objective' as Tab,
+          label: 'Visualización de documento',
+          icon: IconTarget,
+        },
+      ]
     : isManagement
       ? MANAGEMENT_TABS
       : TABS;

@@ -73,7 +73,7 @@ const navItems = [
   },
   {
     label: 'Política Integral',
-    path: '/admin/politica-integral',
+    path: '/admin/politicas-del-sgi',
     icon: IconClipboardText,
     requiredRole: 'EDITOR' as const,
   },
