@@ -70,7 +70,7 @@ const navItems = [
     requiredRole: 'ADMIN' as const,
   },
   {
-    label: 'Políticas del SGI',
+    label: 'Política Integral',
     path: '/admin/document/politicas-del-sgi',
     icon: IconClipboardText,
     requiredRole: 'EDITOR' as const,

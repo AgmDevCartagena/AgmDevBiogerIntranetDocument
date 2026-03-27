@@ -60,7 +60,7 @@ function ProcessMapPage() {
             <img
               src="/mapa-de-procesos.svg"
               alt="Mapa de procesos organizacional"
-              className="block h-full pointer-events-none origin-top"
+              className="h-full pointer-events-none origin-top"
               draggable={false}
               style={CROP_STYLE}
             />
