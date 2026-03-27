@@ -51,10 +51,11 @@ export function useAuthProvider(): AuthState {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await apiFetch<{ user: AuthUser }>('/auth/login', {
+    const res = await apiFetch<{ user: AuthUser; accessToken: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
+    localStorage.setItem('accessToken', res.accessToken);
     setUser(res.user);
   }, []);
 

@@ -8,6 +8,7 @@ export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
+  const token = localStorage.getItem('accessToken');
   const res = await fetch(apiUrl(path), {
     credentials: 'include',
     ...init,
@@ -15,6 +16,7 @@ export async function apiFetch<T>(
       ...(init?.body instanceof FormData
         ? {}
         : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });

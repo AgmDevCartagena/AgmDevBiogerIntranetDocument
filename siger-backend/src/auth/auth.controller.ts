@@ -77,11 +77,10 @@ export class AuthController {
   private setAccessCookie(res: Response, accessToken: string) {
     const rawMaxAge = Number(process.env.JWT_ACCESS_EXPIRES_IN);
     const maxAgeSeconds = Number.isFinite(rawMaxAge) ? rawMaxAge : 900;
-    const isProduction = process.env.NODE_ENV === 'production';
     res.cookie('access_token', accessToken, {
       httpOnly: true,
-      sameSite: isProduction ? 'none' : 'lax',
-      secure: isProduction,
+      sameSite: 'none',
+      secure: true,
       path: '/',
       maxAge: maxAgeSeconds * 1000,
     });
@@ -90,11 +89,10 @@ export class AuthController {
   private setRefreshCookie(res: Response, refreshToken: string) {
     const rawMaxAge = Number(process.env.JWT_REFRESH_EXPIRES_IN);
     const maxAgeSeconds = Number.isFinite(rawMaxAge) ? rawMaxAge : 604800;
-    const isProduction = process.env.NODE_ENV === 'production';
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
-      sameSite: isProduction ? 'none' : 'lax',
-      secure: isProduction,
+      sameSite: 'none',
+      secure: true,
       path: '/',
       maxAge: maxAgeSeconds * 1000,
     });
