@@ -29,8 +29,6 @@ import {
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { ComputerIcon } from 'lucide-react';
-import path from 'path';
-import { iconLibraries } from 'shadcn/icons';
 
 const navItems = [
   {
@@ -72,14 +70,14 @@ const navItems = [
     requiredRole: 'ADMIN' as const,
   },
   {
-    label: 'Política Integral',
-    path: '/admin/politicas-del-sgi',
+    label: 'Políticas del SGI',
+    path: '/admin/document/politicas-del-sgi',
     icon: IconClipboardText,
     requiredRole: 'EDITOR' as const,
   },
   {
-    label: 'Objetivos del SIG',
-    path: '/admin/objetivos-del-sgi',
+    label: 'Objetivos del SGI',
+    path: '/admin/document/objetivos-del-sgi',
     icon: IconTarget,
     requiredRole: 'EDITOR' as const,
   },
