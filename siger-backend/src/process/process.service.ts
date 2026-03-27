@@ -24,6 +24,8 @@ export class ProcessService {
         slug: true,
         objective: { select: DOCUMENT_SELECT },
         characterization: { select: DOCUMENT_SELECT },
+        scope: { select: DOCUMENT_SELECT },
+        policy: { select: DOCUMENT_SELECT },
       },
       orderBy: { name: 'asc' },
     });
@@ -35,6 +37,8 @@ export class ProcessService {
       include: {
         objective: { select: DOCUMENT_SELECT },
         characterization: { select: DOCUMENT_SELECT },
+        scope: { select: DOCUMENT_SELECT },
+        policy: { select: DOCUMENT_SELECT },
         documents: {
           where: { isActive: true, deletedAt: null },
           select: DOCUMENT_SELECT,
@@ -46,7 +50,7 @@ export class ProcessService {
 
   async setSpecialDocument(
     slug: string,
-    relation: 'objectiveId' | 'characterizationId',
+    relation: 'objectiveId' | 'characterizationId' | 'scopeId' | 'policyId',
     documentId: string,
   ) {
     const process = await this.prisma.process.findUnique({
@@ -62,7 +66,7 @@ export class ProcessService {
 
   async removeSpecialDocument(
     slug: string,
-    relation: 'objectiveId' | 'characterizationId',
+    relation: 'objectiveId' | 'characterizationId' | 'scopeId' | 'policyId',
   ) {
     const process = await this.prisma.process.findUnique({
       where: { slug, isActive: true, deletedAt: null },

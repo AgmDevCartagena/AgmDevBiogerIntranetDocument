@@ -94,6 +94,13 @@ export const router = createBrowserRouter([
           },
 
           {
+            path: 'sig-management/:type',
+            Component: lazy(
+              () => import('./pages/sig-management/sig-management-page'),
+            ),
+          },
+
+          {
             path: 'processes/:slug/:code/edit',
             Component: lazy(
               () => import('./processes/documents/edit-document'),

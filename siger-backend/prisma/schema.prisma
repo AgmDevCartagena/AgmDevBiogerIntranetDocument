@@ -42,6 +42,12 @@ model Process {
   characterizationId String? @unique
   characterization   Document? @relation("Characterization", fields: [characterizationId], references: [id])
 
+  scopeId            String? @unique
+  scope              Document? @relation("Scope", fields: [scopeId], references: [id])
+
+  policyId           String? @unique
+  policy             Document? @relation("Policy", fields: [policyId], references: [id])
+
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -87,6 +93,8 @@ model Document {
   process      Process  @relation("ProcessDocuments", fields: [processId], references: [id])
   characterizationOfProcess Process? @relation("Characterization")
   objectiveOfProcess        Process? @relation("Objective")
+  scopeOfProcess            Process? @relation("Scope")
+  policyOfProcess           Process? @relation("Policy")
 
   uploadedById String
   uploadedBy   User     @relation("UploadedBy", fields: [uploadedById], references: [id])

@@ -122,4 +122,66 @@ export class ProcessController {
     await this.processService.removeSpecialDocument(slug, 'characterizationId');
     return { message: 'Caracterización removida' };
   }
+
+  @Roles('ADMIN', 'EDITOR')
+  @Post(':slug/scope')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE } }),
+  )
+  async uploadScope(
+    @Param('slug') slug: string,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: SafeUser,
+  ) {
+    const process = await this.processService.findBySlug(slug);
+    if (!process) throw new NotFoundException('Proceso no encontrado');
+    validateSpecialFile(file);
+
+    const doc = await this.documentService.create(
+      process.id,
+      user.id,
+      `Alcance - ${process.name}`,
+      file,
+    );
+    await this.processService.setSpecialDocument(slug, 'scopeId', doc.id);
+    return doc;
+  }
+
+  @Roles('ADMIN', 'EDITOR')
+  @Delete(':slug/scope')
+  async removeScope(@Param('slug') slug: string) {
+    await this.processService.removeSpecialDocument(slug, 'scopeId');
+    return { message: 'Alcance removido' };
+  }
+
+  @Roles('ADMIN', 'EDITOR')
+  @Post(':slug/policy')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE } }),
+  )
+  async uploadPolicy(
+    @Param('slug') slug: string,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: SafeUser,
+  ) {
+    const process = await this.processService.findBySlug(slug);
+    if (!process) throw new NotFoundException('Proceso no encontrado');
+    validateSpecialFile(file);
+
+    const doc = await this.documentService.create(
+      process.id,
+      user.id,
+      `Política del SIG - ${process.name}`,
+      file,
+    );
+    await this.processService.setSpecialDocument(slug, 'policyId', doc.id);
+    return doc;
+  }
+
+  @Roles('ADMIN', 'EDITOR')
+  @Delete(':slug/policy')
+  async removePolicy(@Param('slug') slug: string) {
+    await this.processService.removeSpecialDocument(slug, 'policyId');
+    return { message: 'Política del SIG removida' };
+  }
 }

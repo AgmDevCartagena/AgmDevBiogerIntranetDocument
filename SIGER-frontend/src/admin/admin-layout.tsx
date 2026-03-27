@@ -6,6 +6,7 @@ import {
   IconLogout,
   IconTarget,
   IconClipboardText,
+  IconSettings,
 } from '@tabler/icons-react';
 import {
   Sidebar,
@@ -35,15 +36,22 @@ const navItems = [
   },
 
   {
-    label: 'Objetivos del SGI',
-    path: '/admin/document/objetivos-del-sgi',
+    label: 'Gestión Integral',
+    path: '/admin/sig-management/scope',
+    icon: IconSettings,
+    requiredRole: 'EDITOR' as const,
+  },
+
+  {
+    label: 'Alcance',
+    path: '/admin/sig-management/scope',
     icon: IconTarget,
     requiredRole: 'EDITOR' as const,
   },
 
   {
-    label: 'Políticas del SGI',
-    path: '/admin/document/politicas-del-sgi',
+    label: 'Políticas del SIG',
+    path: '/admin/sig-management/policy',
     icon: IconClipboardText,
     requiredRole: 'EDITOR' as const,
   },
