@@ -29,6 +29,8 @@ import {
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { ComputerIcon } from 'lucide-react';
+import path from 'path';
+import { iconLibraries } from 'shadcn/icons';
 
 const navItems = [
   {
@@ -70,6 +72,18 @@ const navItems = [
     requiredRole: 'ADMIN' as const,
   },
   {
+    label: 'Política Integral',
+    path: '/admin/politica-integral',
+    icon: IconClipboardText,
+    requiredRole: 'EDITOR' as const,
+  },
+  {
+    label: 'Objetivos del SIG',
+    path: '/admin/objetivos-del-sgi',
+    icon: IconTarget,
+    requiredRole: 'EDITOR' as const,
+  },
+  {
     label: 'Gestión de procesos',
     path: '/',
     icon: ComputerIcon,
@@ -91,29 +105,36 @@ export default function AdminLayout() {
       userLevel >= (roleHierarchy[item.requiredRole] ?? 0) &&
       !('isDropdown' in item && item.isDropdown) &&
       'path' in item &&
-      item.path
-  ) as (typeof navItems[0] & { path: string })[];
+      item.path,
+  ) as ((typeof navItems)[0] & { path: string })[];
 
   const dropdownItem = navItems.find(
     (item) =>
       'isDropdown' in item &&
       item.isDropdown &&
-      userLevel >= (roleHierarchy[item.requiredRole] ?? 0)
-  ) as (typeof navItems[0] & { isDropdown: true; children: typeof navItems }) | undefined;
+      userLevel >= (roleHierarchy[item.requiredRole] ?? 0),
+  ) as
+    | ((typeof navItems)[0] & { isDropdown: true; children: typeof navItems })
+    | undefined;
 
-  const dropdownChildren = dropdownItem?.children?.filter(
-    (child) => userLevel >= (roleHierarchy[child.requiredRole] ?? 0)
-  ) ?? [];
+  const dropdownChildren =
+    dropdownItem?.children?.filter(
+      (child) => userLevel >= (roleHierarchy[child.requiredRole] ?? 0),
+    ) ?? [];
 
   function isItemActive(path: string) {
     if (path === '/') {
       return location.pathname === '/';
     }
-    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+    return (
+      location.pathname === path || location.pathname.startsWith(`${path}/`)
+    );
   }
 
   function isDropdownItemActive(path: string) {
-    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+    return (
+      location.pathname === path || location.pathname.startsWith(`${path}/`)
+    );
   }
 
   function isAnyChildActiveDropdown() {

@@ -9,8 +9,8 @@ interface NavItem {
 const navItems: NavItem[] = [
   { label: 'Gestión Integral', path: '/processes/gestion-integral' },
   { label: 'Mapa de Procesos', path: '/pages/process-map' },
-  { label: 'Objetivos del SGI', path: '/processes/objetivos-del-sgi' },
-  { label: 'Políticas del SIG', path: '/processes/politicas-del-sgi' },
+  { label: 'Objetivos del SIG', path: '/processes/objetivos-del-sgi' },
+  { label: 'Política Integral', path: '/processes/politicas-del-sgi' },
 ];
 
 export function ProcessesNavbar() {
