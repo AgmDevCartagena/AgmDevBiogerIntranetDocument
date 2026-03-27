@@ -23,7 +23,7 @@ import {
   IconZoomReset,
 } from '@tabler/icons-react';
 
-type Tab = 'objective' | 'characterization' | 'documents';
+type Tab = 'objective' | 'characterization' | 'scope' | 'policy' | 'documents';
 
 const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
   { key: 'objective', label: 'Objetivo del Proceso', icon: IconTarget },
@@ -36,6 +36,12 @@ const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
 ];
 
 const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
+
+const MANAGEMENT_SLUG = 'gestion-integral';
+const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
+  { key: 'scope', label: 'Alcance', icon: IconTarget },
+  { key: 'policy', label: 'Políticas del SIG', icon: IconFileDescription },
+];
 
 function DocumentViewer({ doc }: { doc: Document | null }) {
   if (!doc) {
