@@ -37,12 +37,6 @@ const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
 
 const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
 
-const MANAGEMENT_SLUG = 'gestion-integral';
-const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
-  { key: 'objective', label: 'Alcance', icon: IconTarget },
-  { key: 'characterization', label: 'Políticas del SIG', icon: IconFileDescription },
-];
-
 function DocumentViewer({ doc }: { doc: Document | null }) {
   if (!doc) {
     return (
@@ -208,10 +202,12 @@ function ProcessPage() {
     );
   }
 
-  // Filter associated documents (exclude objective and characterization)
+  // Filter associated documents (exclude objective, characterization, scope, policy)
   const specialIds = new Set<string>();
   if (process?.objective) specialIds.add(process.objective.id);
   if (process?.characterization) specialIds.add(process.characterization.id);
+  if (process?.scope) specialIds.add(process.scope.id);
+  if (process?.policy) specialIds.add(process.policy.id);
   const associatedDocs = (process?.documents ?? []).filter(
     (d) => !specialIds.has(d.id),
   );
@@ -293,6 +289,12 @@ function ProcessPage() {
             )}
             {activeTab === 'characterization' && (
               <DocumentViewer doc={process?.characterization ?? null} />
+            )}
+            {activeTab === 'scope' && (
+              <DocumentViewer doc={process?.scope ?? null} />
+            )}
+            {activeTab === 'policy' && (
+              <DocumentViewer doc={process?.policy ?? null} />
             )}
             {activeTab === 'documents' && (
               <div className="space-y-4">

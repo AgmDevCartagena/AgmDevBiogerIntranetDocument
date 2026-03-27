@@ -6,5 +6,7 @@ export type Process = {
   name: string;
   objective: Document | null;
   characterization: Document | null;
+  scope: Document | null;
+  policy: Document | null;
   documents: Document[];
 };
