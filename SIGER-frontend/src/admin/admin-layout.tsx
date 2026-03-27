@@ -116,6 +116,15 @@ export default function AdminLayout() {
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   }
 
+  function isAnyChildActiveDropdown() {
+    return dropdownChildren.some((child) => isDropdownItemActive(child.path));
+  }
+
+  async function handleLogout() {
+    await logout();
+    navigate('/auth');
+  }
+
   const roleLabel: Record<string, string> = {
     ADMIN: 'Administrador',
     EDITOR: 'Editor',
