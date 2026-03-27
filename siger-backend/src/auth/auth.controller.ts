@@ -79,8 +79,8 @@ export class AuthController {
     const maxAgeSeconds = Number.isFinite(rawMaxAge) ? rawMaxAge : 900;
     res.cookie('access_token', accessToken, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'none',
+      secure: true,
       path: '/',
       maxAge: maxAgeSeconds * 1000,
     });
@@ -91,8 +91,8 @@ export class AuthController {
     const maxAgeSeconds = Number.isFinite(rawMaxAge) ? rawMaxAge : 604800;
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'none',
+      secure: true,
       path: '/',
       maxAge: maxAgeSeconds * 1000,
     });
