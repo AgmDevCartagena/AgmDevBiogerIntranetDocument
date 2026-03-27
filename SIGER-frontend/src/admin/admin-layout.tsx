@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -7,6 +8,8 @@ import {
   IconTarget,
   IconClipboardText,
   IconSettings,
+  IconChevronDown,
+  IconChevronRight,
 } from '@tabler/icons-react';
 import {
   Sidebar,
@@ -34,35 +37,38 @@ const navItems = [
     icon: IconFileText,
     requiredRole: 'EDITOR' as const,
   },
-
   {
     label: 'Gestión Integral',
-    path: '/admin/sig-management/scope',
     icon: IconSettings,
     requiredRole: 'EDITOR' as const,
+    isDropdown: true,
+    children: [
+      {
+        label: 'Gestión Integral',
+        path: '/admin/sig-management/objective',
+        icon: IconSettings,
+        requiredRole: 'EDITOR' as const,
+      },
+      {
+        label: 'Alcance',
+        path: '/admin/sig-management/scope',
+        icon: IconTarget,
+        requiredRole: 'EDITOR' as const,
+      },
+      {
+        label: 'Políticas del SIG',
+        path: '/admin/sig-management/policy',
+        icon: IconClipboardText,
+        requiredRole: 'EDITOR' as const,
+      },
+    ],
   },
-
-  {
-    label: 'Alcance',
-    path: '/admin/sig-management/scope',
-    icon: IconTarget,
-    requiredRole: 'EDITOR' as const,
-  },
-
-  {
-    label: 'Políticas del SIG',
-    path: '/admin/sig-management/policy',
-    icon: IconClipboardText,
-    requiredRole: 'EDITOR' as const,
-  },
-
   {
     label: 'Gestión de usuarios',
     path: '/admin/users',
     icon: IconUsers,
     requiredRole: 'ADMIN' as const,
   },
-
   {
     label: 'Gestión de procesos',
     path: '/',
@@ -75,12 +81,27 @@ export default function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const [dropdownOpen, setDropdownOpen] = useState(true);
 
   const roleHierarchy: Record<string, number> = { ADMIN: 2, EDITOR: 1 };
   const userLevel = roleHierarchy[user?.role ?? ''] ?? 0;
-  const visibleItems = navItems.filter(
-    (item) => userLevel >= (roleHierarchy[item.requiredRole] ?? 0),
+
+  const regularItems = navItems.filter(
+    (item) =>
+      userLevel >= (roleHierarchy[item.requiredRole] ?? 0) &&
+      !('isDropdown' in item && item.isDropdown)
   );
+
+  const dropdownItem = navItems.find(
+    (item) =>
+      'isDropdown' in item &&
+      item.isDropdown &&
+      userLevel >= (roleHierarchy[item.requiredRole] ?? 0)
+  ) as (typeof navItems[0] & { isDropdown: true; children: typeof navItems }) | undefined;
+
+  const dropdownChildren = dropdownItem?.children?.filter(
+    (child) => userLevel >= (roleHierarchy[child.requiredRole] ?? 0)
+  ) ?? [];
 
   function isItemActive(path: string) {
     if (path === '/') {
@@ -91,6 +112,12 @@ export default function AdminLayout() {
       location.pathname === path || location.pathname.startsWith(`${path}/`)
     );
   }
+
+  function isDropdownItemActive(path: string) {
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+  }
+
+  const isAnyChildActive = dropdownChildren.some((child) => isDropdownItemActive(child.path));
 
   async function handleLogout() {
     await logout();
@@ -124,7 +151,7 @@ export default function AdminLayout() {
               <SidebarGroupLabel>Módulos</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {visibleItems.map((item) => (
+                  {regularItems.map((item) => (
                     <SidebarMenuItem key={item.path}>
                       <SidebarMenuButton
                         asChild
@@ -138,6 +165,47 @@ export default function AdminLayout() {
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   ))}
+
+                  {dropdownItem && dropdownChildren.length > 0 && (
+                    <>
+                      <div className="my-2 border-t" />
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isAnyChildActive}
+                          tooltip={dropdownItem.label}
+                          onClick={() => setDropdownOpen(!dropdownOpen)}
+                          className="cursor-pointer"
+                        >
+                          <button className="flex w-full items-center">
+                            <dropdownItem.icon />
+                            <span className="flex-1">{dropdownItem.label}</span>
+                            {dropdownOpen ? (
+                              <IconChevronDown size={16} />
+                            ) : (
+                              <IconChevronRight size={16} />
+                            )}
+                          </button>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      {dropdownOpen &&
+                        dropdownChildren.map((child) => (
+                          <SidebarMenuItem key={child.path}>
+                            <SidebarMenuButton
+                              asChild
+                              isActive={isDropdownItemActive(child.path)}
+                              tooltip={child.label}
+                              className="ml-4"
+                            >
+                              <Link to={child.path}>
+                                <child.icon />
+                                <span>{child.label}</span>
+                              </Link>
+                            </SidebarMenuButton>
+                          </SidebarMenuItem>
+                        ))}
+                    </>
+                  )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>

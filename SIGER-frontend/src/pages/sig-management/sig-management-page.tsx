@@ -15,6 +15,15 @@ import {
 type ProcessData = {
   name: string;
   slug: string;
+  objective: {
+    id: string;
+    code: string;
+    name: string;
+    version: string;
+    fileName: string;
+    fileMimeType: string;
+    fileSizeBytes: number;
+  } | null;
   scope: {
     id: string;
     code: string;
@@ -35,9 +44,14 @@ type ProcessData = {
   } | null;
 };
 
-type DocumentType = 'scope' | 'policy';
+type DocumentType = 'objective' | 'scope' | 'policy';
 
 const PAGE_CONFIG: Record<DocumentType, { title: string; endpoint: string; label: string }> = {
+  objective: {
+    title: 'Gestión Integral',
+    endpoint: 'objective',
+    label: 'Gestión Integral',
+  },
   scope: {
     title: 'Alcance',
     endpoint: 'scope',
@@ -52,7 +66,7 @@ const PAGE_CONFIG: Record<DocumentType, { title: string; endpoint: string; label
 
 export default function SigManagementPage() {
   const { type } = useParams<{ type: string }>();
-  const docType = (type === 'scope' || type === 'policy') ? type : 'scope';
+  const docType = (type === 'objective' || type === 'scope' || type === 'policy') ? type : 'objective';
   const config = PAGE_CONFIG[docType];
   
   const [process, setProcess] = useState<ProcessData | null>(null);
@@ -141,14 +155,17 @@ export default function SigManagementPage() {
     );
   }
 
-  const doc = docType === 'scope' ? process?.scope ?? null : process?.policy ?? null;
+  let doc = null;
+  if (docType === 'objective') doc = process?.objective ?? null;
+  else if (docType === 'scope') doc = process?.scope ?? null;
+  else if (docType === 'policy') doc = process?.policy ?? null;
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-4">
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <CardTitle className="text-2xl md:text-3xl">
-            Gestión Integral - {config.title}
+            {config.title}
           </CardTitle>
         </CardHeader>
       </Card>
