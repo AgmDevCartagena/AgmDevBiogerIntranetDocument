@@ -28,7 +28,7 @@
 SIGER (Sistema Integrado de Gestión) es una intranet web para Bioger S.A.E.S.P que centraliza:
 
 - El **mapa de procesos** organizacional interactivo.
-- La **gestión documental** del Sistema de Gestión Integrado (SGI).
+- La **gestión documental** del Sistema de Gestión Integrado (SIG).
 - El **acceso controlado** a procedimientos, formatos, instructivos, fichas, guías e indicadores por proceso.
 - Un **panel de administración** para gestionar usuarios y documentos.
 
@@ -53,7 +53,7 @@ Elementos laterales del diagrama:
 - Necesidades y expectativas del cliente
 - Satisfacción del cliente
 
-Nota: Gestión Integral, Objetivos del SGI y Políticas del SGI corresponden a accesos rápidos de navegación en la aplicación, no a una categoría visual del mapa de procesos.
+Nota: Gestión Integral, Objetivos del SIG y Políticas del SIG corresponden a accesos rápidos de navegación en la aplicación, no a una categoría visual del mapa de procesos.
 
 Cada proceso es clickeable y lleva a su página de documentos.
 
@@ -101,8 +101,8 @@ Barra de navegación con accesos directos a:
 
 - Gestión Integral (`/processes/gestion-integral`)
 - Mapa de Procesos (`/pages/process-map`)
-- Objetivos del SGI (`/processes/objetivos-del-sgi`)
-- Políticas del SGI (`/processes/politicas-del-sgi`)
+- Objetivos del SIG (`/processes/objetivos-del-sig`)
+- Políticas del SIG (`/processes/politicas-del-sig`)
 
 ### 2.6 Panel de Administración
 
@@ -1016,5 +1016,5 @@ SIGER-intranet/
 Rutas legacy redirigidas:
 
 - `/pages/management` → `/processes/gestion-integral`
-- `/pages/goals` → `/processes/objetivos-del-sgi`
-- `/pages/policies` → `/processes/politicas-del-sgi`
+- `/pages/goals` → `/processes/objetivos-del-sig`
+- `/pages/policies` → `/processes/politicas-del-sig`

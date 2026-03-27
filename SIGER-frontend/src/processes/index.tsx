@@ -71,7 +71,7 @@ type View =
   | { kind: 'edit'; process: ProcessSummary; doc: DocumentItem }
   | { kind: 'history'; process: ProcessSummary; doc: DocumentItem };
 
-const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
+const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sig', 'politicas-del-sig']);
 
 export default function AdminProcessesPage() {
   const [view, setView] = useState<View>({ kind: 'list' });

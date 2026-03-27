@@ -50,11 +50,11 @@ const PROCESSES = [
     name: 'Gestión Integral',
   },
   {
-    slug: 'objetivos-del-sgi',
-    name: 'Objetivos del SGI',
+    slug: 'objetivos-del-sig',
+    name: 'Objetivos del SIG',
   },
   {
-    slug: 'politicas-del-sgi',
+    slug: 'politicas-del-sig',
     name: 'Política Integral',
   },
 ];

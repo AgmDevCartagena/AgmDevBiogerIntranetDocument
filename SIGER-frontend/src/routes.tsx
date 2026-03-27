@@ -45,11 +45,11 @@ export const router = createBrowserRouter([
               },
               {
                 path: 'goals',
-                element: <Navigate to="/processes/objetivos-del-sgi" replace />,
+                element: <Navigate to="/processes/objetivos-del-sig" replace />,
               },
               {
                 path: 'policies',
-                element: <Navigate to="/processes/politicas-del-sgi" replace />,
+                element: <Navigate to="/processes/politicas-del-sig" replace />,
               },
             ],
           },
@@ -88,9 +88,7 @@ export const router = createBrowserRouter([
 
           {
             path: 'document/:slug',
-            Component: lazy(
-              () => import('./admin/document-upload-page'),
-            ),
+            Component: lazy(() => import('./admin/document-upload-page')),
           },
 
           {

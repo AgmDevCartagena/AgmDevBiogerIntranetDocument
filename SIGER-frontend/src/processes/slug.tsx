@@ -35,7 +35,7 @@ const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
   { key: 'documents', label: 'Documentos Asociados', icon: IconFiles },
 ];
 
-const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
+const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sig', 'politicas-del-sig']);
 
 const MANAGEMENT_SLUG = 'gestion-integral';
 const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] =

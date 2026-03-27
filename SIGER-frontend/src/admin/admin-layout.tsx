@@ -71,13 +71,13 @@ const navItems = [
   },
   {
     label: 'Política Integral',
-    path: '/admin/document/politicas-del-sgi',
+    path: '/admin/document/politicas-del-sig',
     icon: IconClipboardText,
     requiredRole: 'EDITOR' as const,
   },
   {
     label: 'Objetivos del SIG',
-    path: '/admin/document/objetivos-del-sgi',
+    path: '/admin/document/objetivos-del-sig',
     icon: IconTarget,
     requiredRole: 'EDITOR' as const,
   },

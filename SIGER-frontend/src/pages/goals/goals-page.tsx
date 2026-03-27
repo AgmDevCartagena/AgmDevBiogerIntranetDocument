@@ -7,7 +7,7 @@ function GoalsPage() {
   const { setBreadcrumbs } = useBreadcrumb();
 
   useEffect(() => {
-    setBreadcrumbs([['Objetivos del SGI', '/pages/policies']]);
+    setBreadcrumbs([['Objetivos del SIG', '/pages/policies']]);
   }, [setBreadcrumbs]);
 
   return (
@@ -15,7 +15,7 @@ function GoalsPage() {
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <CardTitle className="text-2xl md:text-3xl">
-            Objetivos del SGI
+            Objetivos del SIG
           </CardTitle>
         </CardHeader>
       </Card>

@@ -16,8 +16,8 @@ describe('ProcessesNavbar', () => {
     renderNavbar();
     expect(screen.getByText('Gestión Integral')).toBeInTheDocument();
     expect(screen.getByText('Mapa de Procesos')).toBeInTheDocument();
-    expect(screen.getByText('Objetivos del SGI')).toBeInTheDocument();
-    expect(screen.getByText('Políticas del SGI')).toBeInTheDocument();
+    expect(screen.getByText('Objetivos del SIG')).toBeInTheDocument();
+    expect(screen.getByText('Políticas del SIG')).toBeInTheDocument();
   });
 
   it('should highlight active link', () => {
