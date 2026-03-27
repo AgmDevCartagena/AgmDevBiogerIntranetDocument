@@ -89,8 +89,10 @@ export default function AdminLayout() {
   const regularItems = navItems.filter(
     (item) =>
       userLevel >= (roleHierarchy[item.requiredRole] ?? 0) &&
-      !('isDropdown' in item && item.isDropdown)
-  );
+      !('isDropdown' in item && item.isDropdown) &&
+      'path' in item &&
+      item.path
+  ) as (typeof navItems[0] & { path: string })[];
 
   const dropdownItem = navItems.find(
     (item) =>
@@ -107,21 +109,11 @@ export default function AdminLayout() {
     if (path === '/') {
       return location.pathname === '/';
     }
-
-    return (
-      location.pathname === path || location.pathname.startsWith(`${path}/`)
-    );
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   }
 
   function isDropdownItemActive(path: string) {
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
-  }
-
-  const isAnyChildActive = dropdownChildren.some((child) => isDropdownItemActive(child.path));
-
-  async function handleLogout() {
-    await logout();
-    navigate('/auth');
   }
 
   const roleLabel: Record<string, string> = {
@@ -172,7 +164,7 @@ export default function AdminLayout() {
                       <SidebarMenuItem>
                         <SidebarMenuButton
                           asChild
-                          isActive={isAnyChildActive}
+                          isActive={isAnyChildActiveDropdown()}
                           tooltip={dropdownItem.label}
                           onClick={() => setDropdownOpen(!dropdownOpen)}
                           className="cursor-pointer"
