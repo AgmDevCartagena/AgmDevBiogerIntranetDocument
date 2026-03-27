@@ -39,6 +39,7 @@ const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sgi', 'politicas-del-sgi']);
 
 const MANAGEMENT_SLUG = 'gestion-integral';
 const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
+  { key: 'objective', label: 'Gestión Integral', icon: IconTarget },
   { key: 'scope', label: 'Alcance', icon: IconTarget },
   { key: 'policy', label: 'Políticas del SIG', icon: IconFileDescription },
 ];
