@@ -7,7 +7,7 @@ function PoliciesPage() {
   const { setBreadcrumbs } = useBreadcrumb();
 
   useEffect(() => {
-    setBreadcrumbs([['Políticas del SGI', '/pages/policies']]);
+    setBreadcrumbs([['Política Integral', '/pages/policies']]);
   }, [setBreadcrumbs]);
 
   return (
@@ -15,7 +15,7 @@ function PoliciesPage() {
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <CardTitle className="text-2xl md:text-3xl">
-            Políticas del SGI
+            Política Integral
           </CardTitle>
         </CardHeader>
       </Card>

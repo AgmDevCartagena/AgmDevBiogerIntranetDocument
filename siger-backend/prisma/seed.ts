@@ -55,7 +55,7 @@ const PROCESSES = [
   },
   {
     slug: 'politicas-del-sgi',
-    name: 'Políticas del SGI',
+    name: 'Política Integral',
   },
 ];
 

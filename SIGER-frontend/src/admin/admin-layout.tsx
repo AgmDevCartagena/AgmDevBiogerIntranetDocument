@@ -76,7 +76,7 @@ const navItems = [
     requiredRole: 'EDITOR' as const,
   },
   {
-    label: 'Objetivos del SGI',
+    label: 'Objetivos del SIG',
     path: '/admin/document/objetivos-del-sgi',
     icon: IconTarget,
     requiredRole: 'EDITOR' as const,

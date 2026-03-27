@@ -55,12 +55,12 @@ function ProcessMapPage() {
   return (
     <section className="mx-auto w-full space-y-4">
       <Card>
-        <CardContent className="p-0 overflow-hidden">
-          <div className="relative w-full select-none">
+        <CardContent className="p-0 overflow-visible">
+          <div className="relative w-full select-none overflow-visible">
             <img
               src="/mapa-de-procesos.svg"
               alt="Mapa de procesos organizacional"
-              className="h-full pointer-events-none origin-top"
+              className="w-full h-auto block object-cover"
               draggable={false}
               style={CROP_STYLE}
             />
