@@ -91,7 +91,7 @@ export const SVG_VIEWBOX = '0 0 850.39 480.49';
 
 export const CROP_STYLE = {
   clipPath: 'inset(5% 10% 8% 10%)',
-  transform: 'scale(1.25)',
+  transform: 'scale(1)',
   transformOrigin: 'top center' as const,
 };
 
