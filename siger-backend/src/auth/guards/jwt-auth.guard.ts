@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -13,6 +14,8 @@ import { RedisService } from 'src/redis/redis.service';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  private readonly logger = new Logger(JwtAuthGuard.name);
+
   constructor(
     private readonly reflector: Reflector,
     private readonly jwtService: JwtService,
@@ -35,10 +38,16 @@ export class JwtAuthGuard implements CanActivate {
     if (!payload?.sub) throw new UnauthorizedException();
 
     if (payload.jti) {
-      const blacklisted = await this.redisService.isAccessTokenBlacklisted(
-        payload.jti,
-      );
-      if (blacklisted) throw new UnauthorizedException();
+      try {
+        const blacklisted = await this.redisService.isAccessTokenBlacklisted(
+          payload.jti,
+        );
+        if (blacklisted) throw new UnauthorizedException();
+      } catch (error) {
+        this.logger.warn(
+          `Redis blacklist check failed for jti ${payload.jti}, continuing anyway: ${error.message}`,
+        );
+      }
     }
 
     const user = await this.usersService.user({ id: payload.sub });
