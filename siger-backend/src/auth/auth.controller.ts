@@ -31,7 +31,7 @@ export class AuthController {
       await this.authService.login(dto.email, dto.password);
     this.setAccessCookie(res, accessToken);
     this.setRefreshCookie(res, refreshToken);
-    return { user };
+    return { user, accessToken };
   }
 
   @Public()
