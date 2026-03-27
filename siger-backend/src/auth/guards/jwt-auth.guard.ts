@@ -32,10 +32,18 @@ export class JwtAuthGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Request>();
     const token = this.extractToken(request);
-    if (!token) throw new UnauthorizedException();
+    if (!token) {
+      this.logger.warn('No token found in request');
+      throw new UnauthorizedException();
+    }
 
     const payload = this.jwtService.verify(token);
-    if (!payload?.sub) throw new UnauthorizedException();
+    if (!payload?.sub) {
+      this.logger.warn('Invalid token payload', payload);
+      throw new UnauthorizedException();
+    }
+
+    this.logger.debug(`Token valid for user ${payload.sub}, role: ${payload.role}`);
 
     if (payload.jti) {
       try {
@@ -51,7 +59,16 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const user = await this.usersService.user({ id: payload.sub });
-    if (!user || !user.isActive) throw new UnauthorizedException();
+    if (!user) {
+      this.logger.warn(`User ${payload.sub} not found`);
+      throw new UnauthorizedException();
+    }
+    if (!user.isActive) {
+      this.logger.warn(`User ${payload.sub} is inactive`);
+      throw new UnauthorizedException();
+    }
+
+    this.logger.debug(`User ${user.email} (${user.role}) authenticated successfully`);
 
     const { passwordHash, ...safeUser } = user;
     (request as any).user = safeUser;
