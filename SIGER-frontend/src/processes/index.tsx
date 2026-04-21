@@ -38,11 +38,19 @@ import {
   DocumentPreviewDialog,
 } from '@/components/document-preview';
 
+type ProcessItemSummary = {
+  id: string;
+  title: string;
+  slug: string;
+  documents: DocumentItem[];
+};
+
 type ProcessSummary = {
   name: string;
   slug: string;
   objective: DocumentItem | null;
   characterization: DocumentItem | null;
+  items?: ProcessItemSummary[];
 };
 
 type DocumentItem = {
@@ -67,9 +75,10 @@ type HistoryEntry = {
 type View =
   | { kind: 'list' }
   | { kind: 'detail'; process: ProcessSummary }
-  | { kind: 'create'; process: ProcessSummary }
-  | { kind: 'edit'; process: ProcessSummary; doc: DocumentItem }
-  | { kind: 'history'; process: ProcessSummary; doc: DocumentItem };
+  | { kind: 'create'; process: ProcessSummary; item: ProcessItemSummary }
+  | { kind: 'edit'; process: ProcessSummary; doc: DocumentItem; item: ProcessItemSummary }
+  | { kind: 'history'; process: ProcessSummary; doc: DocumentItem }
+  | { kind: 'create-section'; process: ProcessSummary };
 
 const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sig', 'politicas-del-sig']);
 
@@ -95,11 +104,11 @@ export default function AdminProcessesPage() {
     setContentLoading(true);
     setError(null);
     try {
-      const [proc, docs] = await Promise.all([
-        apiFetch<ProcessSummary>(`/processes/${slug}`),
-        apiFetch<DocumentItem[]>(`/processes/${slug}/documents`),
-      ]);
-      setDocuments(docs);
+      const proc = await apiFetch<any>(`/processes/${slug}`);
+      // Como tu API ahora devuelve todo anidado, asumimos que los documentos se sacarán 
+      // de los items o de donde los tengas mapeados. 
+      // Si la API no retorna lista de 'documents' directos, evitamos fallos seteando array vacío
+      setDocuments(proc.documents || []); 
       return proc;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar proceso');
@@ -155,9 +164,11 @@ export default function AdminProcessesPage() {
         ? view.process.name
         : view.kind === 'create'
           ? 'Nuevo Documento'
-          : view.kind === 'edit'
-            ? `Editar: ${view.doc.code}`
-            : `Historial: ${view.doc.name}`;
+          : view.kind === 'create-section'
+            ? 'Nueva Sección'
+            : view.kind === 'edit'
+              ? `Editar: ${view.doc.code}`
+              : `Historial: ${view.doc.name}`;
 
   function renderContent() {
     if (listLoading || contentLoading) {
@@ -178,36 +189,41 @@ export default function AdminProcessesPage() {
       case 'detail':
         return (
           <>
-            <SpecialDocumentsSection
-              process={view.process}
-              onRefresh={() => goToDetail(view.process)}
-            />
             <Separator className="my-6" />
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold">Documentos asociados</h3>
+              <h3 className="text-lg font-semibold">Secciones asociadas</h3>
               <Button
                 size="sm"
                 onClick={() =>
-                  setView({ kind: 'create', process: view.process })
+                  setView({ kind: 'create-section', process: view.process })
                 }
               >
                 <IconPlus size={16} className="mr-1" />
-                Nuevo documento
+                Nueva sección
               </Button>
             </div>
-            <DocumentList
-              documents={documents}
-              onEdit={(doc) =>
-                setView({ kind: 'edit', process: view.process, doc })
-              }
-              onHistory={(doc) => goToHistory(view.process, doc)}
-            />
+            {view.process.items && view.process.items.length > 0 ? (
+              <div className="space-y-4">
+                {view.process.items.map((item) => (
+                  <ProcessItemSection
+                    key={item.id}
+                    item={item}
+                    process={view.process}
+                    onViewChange={setView}
+                    onHistory={goToHistory}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-4">No hay secciones asociadas registradas en este proceso.</p>
+            )}
           </>
         );
       case 'create':
         return (
           <CreateForm
             process={view.process}
+            item={view.item}
             onSuccess={() => goToDetail(view.process)}
             onCancel={() => setView({ kind: 'detail', process: view.process })}
           />
@@ -216,7 +232,16 @@ export default function AdminProcessesPage() {
         return (
           <EditForm
             process={view.process}
+            item={view.item}
             doc={view.doc}
+            onSuccess={() => goToDetail(view.process)}
+            onCancel={() => setView({ kind: 'detail', process: view.process })}
+          />
+        );
+      case 'create-section':
+        return (
+          <CreateSectionForm
+            process={view.process}
             onSuccess={() => goToDetail(view.process)}
             onCancel={() => setView({ kind: 'detail', process: view.process })}
           />
@@ -252,34 +277,6 @@ export default function AdminProcessesPage() {
   );
 }
 
-// --- Sub-components ---
-
-function SpecialDocumentsSection({
-  process,
-  onRefresh,
-}: {
-  process: ProcessSummary;
-  onRefresh: () => void;
-}) {
-  return (
-    <div className="grid gap-6 sm:grid-cols-2">
-      <SpecialDocUpload
-        label="Objetivo del proceso"
-        description="Solo PDF e imágenes. Este documento describe el objetivo del proceso."
-        document={process.objective}
-        endpoint={`/processes/${process.slug}/objective`}
-        onRefresh={onRefresh}
-      />
-      <SpecialDocUpload
-        label="Caracterización"
-        description="Solo PDF e imágenes. Este documento describe la caracterización del proceso."
-        document={process.characterization}
-        endpoint={`/processes/${process.slug}/characterization`}
-        onRefresh={onRefresh}
-      />
-    </div>
-  );
-}
 
 function SpecialDocUpload({
   label,
@@ -416,13 +413,13 @@ function DocumentList({
   onEdit,
   onHistory,
 }: {
-  documents: DocumentItem[];
+  documents: DocumentItem[] | undefined;
   onEdit: (doc: DocumentItem) => void;
   onHistory: (doc: DocumentItem) => void;
 }) {
   const { previewDoc, openPreview, closePreview } = useDocumentPreview();
 
-  if (documents.length === 0) {
+  if (!documents || !Array.isArray(documents) || documents.length === 0) {
     return (
       <p className="py-8 text-center text-muted-foreground">
         No hay documentos en este proceso.
@@ -502,12 +499,82 @@ function DocumentList({
   );
 }
 
-function CreateForm({
+function CreateSectionForm({
   process,
   onSuccess,
   onCancel,
 }: {
   process: ProcessSummary;
+  onSuccess: () => void;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!title) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      // Create a slug from the title (simple approach for the request)
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+      
+      await apiFetch(`/items`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+           processId: (process as any).id, 
+           title: title,
+           slug: slug
+        }),
+      });
+      onSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al crear la sección');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="create-section-title">Nombre de la sección</FieldLabel>
+          <Input
+            id="create-section-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Ej: Manuales de usuario"
+            required
+          />
+        </Field>
+        {error && <FieldError>{error}</FieldError>}
+        <div className="flex gap-3 pt-2">
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Creando...' : 'Crear sección'}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancelar
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+function CreateForm({
+  process,
+  item,
+  onSuccess,
+  onCancel,
+}: {
+  process: ProcessSummary;
+  item: ProcessItemSummary;
   onSuccess: () => void;
   onCancel: () => void;
 }) {
@@ -525,7 +592,7 @@ function CreateForm({
       const formData = new FormData();
       formData.append('name', name);
       formData.append('file', file);
-      await apiFetch(`/processes/${process.slug}/documents`, {
+      await apiFetch(`/items/${item.slug}`, {
         method: 'POST',
         body: formData,
       });
@@ -578,11 +645,13 @@ function CreateForm({
 
 function EditForm({
   process,
+  item,
   doc,
   onSuccess,
   onCancel,
 }: {
   process: ProcessSummary;
+  item: ProcessItemSummary;
   doc: DocumentItem;
   onSuccess: () => void;
   onCancel: () => void;
@@ -608,7 +677,7 @@ function EditForm({
       const formData = new FormData();
       formData.append('name', name);
       if (file) formData.append('file', file);
-      await apiFetch(`/processes/${process.slug}/documents/${doc.code}`, {
+      await apiFetch(`/items/${item.slug}/documents/${doc.code}`, {
         method: 'PATCH',
         body: formData,
       });
@@ -718,5 +787,61 @@ function HistoryList({ entries }: { entries: HistoryEntry[] }) {
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+function ProcessItemSection({
+  item,
+  process,
+  onViewChange,
+  onHistory,
+}: {
+  item: ProcessItemSummary;
+  process: ProcessSummary;
+  onViewChange: (view: View) => void;
+  onHistory: (process: ProcessSummary, doc: DocumentItem) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="rounded-lg border bg-card shadow-sm overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex w-full items-center justify-between bg-muted/20 p-4 transition-colors hover:bg-muted/40"
+      >
+        <h4 className="text-md font-semibold text-primary">{item.title}</h4>
+        <IconChevronRight
+          className={`size-5 text-muted-foreground transition-transform ${
+            isOpen ? 'rotate-90' : ''
+          }`}
+        />
+      </button>
+      {isOpen && (
+        <div className="border-t p-4 space-y-4">
+          <div className="flex justify-between items-center">
+            <h5 className="font-medium text-sm text-foreground">
+              Documentos de la sección
+            </h5>
+            <Button
+              size="sm"
+              onClick={() =>
+                onViewChange({ kind: 'create', process, item })
+              }
+            >
+              <IconPlus size={16} className="mr-1" />
+              Nuevo documento
+            </Button>
+          </div>
+          <DocumentList
+            documents={item.documents}
+            onEdit={(doc) =>
+              onViewChange({ kind: 'edit', process, doc, item })
+            }
+            onHistory={(doc) => onHistory(process, doc)}
+          />
+        </div>
+      )}
+    </div>
   );
 }

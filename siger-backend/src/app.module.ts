@@ -10,9 +10,12 @@ import { DocumentModule } from './document/document.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { CustomThrottlerGuard } from './auth/guards/custom-throttler.guard';
+import { ItemsModule } from './items/items.module';
+import { ConfigModule } from '@nestjs/config';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([
       { ttl: 600, limit: 1500, name: 'default' },
       { ttl: 400, limit: 1500, name: 'auth' },
@@ -21,6 +24,7 @@ import { CustomThrottlerGuard } from './auth/guards/custom-throttler.guard';
     UsersModule,
     ProcessModule,
     DocumentModule,
+    ItemsModule,
   ],
   controllers: [AppController],
   providers: [
@@ -30,4 +34,4 @@ import { CustomThrottlerGuard } from './auth/guards/custom-throttler.guard';
     { provide: APP_GUARD, useClass: CustomThrottlerGuard },
   ],
 })
-export class AppModule {}
+export class AppModule { }

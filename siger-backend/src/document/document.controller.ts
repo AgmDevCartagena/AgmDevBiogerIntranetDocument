@@ -36,21 +36,21 @@ export class DocumentController {
   // --- Nested under /processes/:slug/documents ---
 
   @Public()
-  @Get('processes/:slug/documents')
+  @Get('items/:slug/documents')
   async findByProcess(@Param('slug') slug: string) {
     const process = await this.resolveProcess(slug);
     return this.documentService.findByProcess(process.id);
   }
 
   @Public()
-  @Get('processes/:slug/documents/:code')
+  @Get('items/:slug/documents/:code')
   async findOne(@Param('slug') slug: string, @Param('code') code: string) {
     const process = await this.resolveProcess(slug);
     return this.documentService.findByCode(process.id, code);
   }
 
   @Roles('ADMIN', 'EDITOR')
-  @Post('processes/:slug/documents')
+  @Post('items/:slug/documents')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE } }))
   async create(
     @Param('slug') slug: string,
@@ -63,7 +63,7 @@ export class DocumentController {
   }
 
   @Roles('ADMIN', 'EDITOR')
-  @Patch('processes/:slug/documents/:code')
+  @Patch('items/:slug/documents/:code')
   @UseInterceptors(FileInterceptor('file'))
   async update(
     @Param('slug') slug: string,
@@ -121,7 +121,7 @@ export class DocumentController {
   }
 
   private async resolveProcess(slug: string) {
-    const process = await this.prisma.process.findUnique({
+    const process = await this.prisma.processItem.findFirst({
       where: { slug, isActive: true, deletedAt: null },
       select: { id: true },
     });

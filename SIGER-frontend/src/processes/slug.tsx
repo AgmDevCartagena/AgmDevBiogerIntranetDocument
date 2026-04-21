@@ -10,40 +10,16 @@ import { useParams, useLocation } from 'react-router';
 import { cn } from '@/lib/utils';
 import { ProcessDocumentSearch } from '@/components/global-search';
 import {
-  TransformWrapper,
-  TransformComponent,
-  useControls,
-} from 'react-zoom-pan-pinch';
-import {
   IconTarget,
   IconFileDescription,
   IconFiles,
-  IconZoomIn,
-  IconZoomOut,
-  IconZoomReset,
+  IconList,
 } from '@tabler/icons-react';
+import { Item } from '@/models/Items';
 
-type Tab = 'objective' | 'characterization' | 'scope' | 'policy' | 'documents';
-
-const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
-  { key: 'objective', label: 'Objetivo del Proceso', icon: IconTarget },
-  {
-    key: 'characterization',
-    label: 'Caracterización',
-    icon: IconFileDescription,
-  },
-  { key: 'documents', label: 'Documentos Asociados', icon: IconFiles },
-];
+type Tab = string;
 
 const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sig', 'politicas-del-sig']);
-
-const MANAGEMENT_SLUG = 'gestion-integral';
-const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] =
-  [
-    { key: 'objective', label: 'Gestión Integral', icon: IconTarget },
-    { key: 'scope', label: 'Alcance', icon: IconTarget },
-    { key: 'policy', label: 'Políticas del SIG', icon: IconFileDescription },
-  ];
 
 function DocumentViewer({ doc }: { doc: Document | null }) {
   if (!doc) {
@@ -79,64 +55,18 @@ function DocumentViewer({ doc }: { doc: Document | null }) {
   );
 }
 
-function ImageControls() {
-  const { zoomIn, zoomOut, resetTransform } = useControls();
-  return (
-    <div className="flex items-center gap-1">
-      <button
-        type="button"
-        onClick={() => zoomIn()}
-        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-        title="Acercar"
-      >
-        <IconZoomIn size={18} />
-      </button>
-      <button
-        type="button"
-        onClick={() => zoomOut()}
-        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-        title="Alejar"
-      >
-        <IconZoomOut size={18} />
-      </button>
-      <button
-        type="button"
-        onClick={() => resetTransform()}
-        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-        title="Restablecer"
-      >
-        <IconZoomReset size={18} />
-      </button>
-    </div>
-  );
-}
-
 function ImageViewer({ src, alt }: { src: string; alt: string }) {
   return (
-    <TransformWrapper initialScale={1} minScale={1} maxScale={5} centerOnInit>
-      <div className="space-y-2">
-        <ImageControls />
-        <div className="h-[75vh] overflow-hidden rounded-md border bg-muted/30">
-          <TransformComponent
-            wrapperStyle={{ width: '100%', height: '100%' }}
-            contentStyle={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <img
-              src={src}
-              alt={alt}
-              draggable={false}
-              className="max-h-[75vh] max-w-full object-contain"
-            />
-          </TransformComponent>
-        </div>
+    <div className="space-y-2">
+      <div className="flex h-[75vh] items-center justify-center overflow-hidden rounded-md border bg-muted/30">
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          className="max-h-[75vh] max-w-full object-contain"
+        />
       </div>
-    </TransformWrapper>
+    </div>
   );
 }
 
@@ -144,7 +74,7 @@ function ProcessPage() {
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
   const { setBreadcrumbs } = useBreadcrumb();
-  const [process, setProcess] = useState<Process | null>(null);
+  const [process, setProcess] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('objective');
@@ -156,13 +86,22 @@ function ProcessPage() {
     if (!slug) return;
     let cancelled = false;
 
-    apiFetch<Process>(`/processes/${slug}`)
-      .then((data) => {
+    Promise.all([
+      apiFetch<Process>(`/processes/${slug}`),
+      apiFetch<any[]>(`/items/by-process/${slug}`)
+    ])
+      .then(([processData, itemsData]) => {
         if (!cancelled) {
-          setProcess(data);
+          setProcess({
+            ...processData,
+            items: itemsData
+          });
+          if (itemsData && itemsData.length > 0) {
+            setActiveTab(itemsData[0].slug);
+          }
           setBreadcrumbs([
             ['Procesos', '/admin/processes'],
-            [data.name, `/processes/${slug}`],
+            [processData.name, `/processes/${slug}`],
           ]);
         }
       })
@@ -217,7 +156,7 @@ function ProcessPage() {
   if (process?.scope) specialIds.add(process.scope.id);
   if (process?.policy) specialIds.add(process.policy.id);
   const associatedDocs = (process?.documents ?? []).filter(
-    (d) => !specialIds.has(d.id),
+    (d: any) => !specialIds.has(d.id),
   );
 
   // For document-only processes (goals/policies) in public view: no sidebar, just the document
@@ -241,19 +180,14 @@ function ProcessPage() {
     );
   }
 
-  // For document-only processes in admin view: single tab renamed
-  const isManagement = slug === MANAGEMENT_SLUG;
-  const visibleTabs = isDocumentOnly
-    ? [
-        {
-          key: 'objective' as Tab,
-          label: 'Visualización de documento',
-          icon: IconTarget,
-        },
-      ]
-    : isManagement
-      ? MANAGEMENT_TABS
-      : TABS;
+  // Generate tabs dynamically based on the process's items fetched from the backend
+  const visibleTabs = process?.items?.length > 0
+    ? process.items.map((item: any) => ({
+      key: item.slug,
+      label: item.title,
+      icon: IconTarget, // Usamos IconTarget por defecto, o puedes mapear según el nombre si lo prefieres
+    }))
+    : [];
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-4">
@@ -268,12 +202,7 @@ function ProcessPage() {
       <div className="grid gap-4 md:grid-cols-[240px_1fr]">
         {/* Sidebar */}
         <nav className="flex flex-col gap-1 rounded-lg border bg-card p-2">
-          {isManagement && (
-            <h3 className="px-3 py-2 text-sm font-semibold text-foreground">
-              Gestión Integral
-            </h3>
-          )}
-          {visibleTabs.map((tab) => (
+          {visibleTabs.map((tab: any) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
@@ -294,10 +223,27 @@ function ProcessPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {visibleTabs.find((t) => t.key === activeTab)?.label}
+              {visibleTabs.find((t: any) => t.key === activeTab)?.label}
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {/* Si es un tab dinamico proveniente de items */}
+            {process?.items?.some((i: any) => i.slug === activeTab) && (() => {
+              const activeItem = process.items.find((i: any) => i.slug === activeTab);
+              const docs = activeItem?.documents ?? [];
+
+              if (docs.length === 1) {
+                return <DocumentViewer doc={docs[0]} />;
+              }
+
+              return (
+                <div className="space-y-4">
+                  <DocumentsTable data={docs} />
+                </div>
+              );
+            })()}
+
+            {/* Solo si cae aca porque es un tab de los TABS normales (no dinamicos): */}
             {activeTab === 'objective' && (
               <DocumentViewer doc={process?.objective ?? null} />
             )}

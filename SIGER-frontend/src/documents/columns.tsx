@@ -17,11 +17,6 @@ export function createColumns(onPreview: OnPreviewFn): ColumnDef<Document>[] {
       header: 'Nombre',
     },
     {
-      id: 'process',
-      header: 'Proceso',
-      cell: ({ row }) => row.original.process?.name ?? '—',
-    },
-    {
       accessorKey: 'publishedAt',
       header: 'Fecha de Publicación',
       cell: ({ row }) => {
