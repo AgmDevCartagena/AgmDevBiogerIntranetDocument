@@ -44,6 +44,7 @@ model Process {
   editors   ProcessEditor[]
   items     ProcessItem[]
   documents Document[]      @relation("processDocuments")
+  images    ImageProcess[]
 
   @@map("processes")
 }
@@ -133,6 +134,24 @@ model Document {
   @@index([code])
   @@index([name])
   @@map("documents")
+}
+
+model ImageProcess {
+  id            String  @id @default(cuid())
+  fileUrl       String
+  fileName      String
+  fileMimeType  String
+  fileSizeBytes Int
+  processId     String
+  process       Process @relation(fields: [processId], references: [id])
+
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  @@index([processId])
+  @@map("image_process")
 }
 
 model DocumentHistory {

@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import process from 'process';
 import { DocumentService } from 'src/document/document.service';
 import { PrismaService } from 'src/prisma.service';
 
@@ -73,6 +74,15 @@ export class ProcessService {
           where: { isActive: true, deletedAt: null },
           select: DOCUMENT_SELECT,
           orderBy: { publishedAt: 'desc' }
+        },
+        images: {
+          select: {
+            id: true,
+            fileUrl: true,
+            fileName: true,
+            fileMimeType: true,
+            fileSizeBytes: true,
+          }
         }
       },
     });

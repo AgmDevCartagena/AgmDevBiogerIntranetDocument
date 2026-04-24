@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useLocation } from 'react-router';
 import { cn } from '@/lib/utils';
 import { ProcessDocumentSearch } from '@/components/global-search';
+import { ImageCarousel } from '@/components/image-carousel';
 import {
   IconTarget,
 } from '@tabler/icons-react';
@@ -77,6 +78,7 @@ function ProcessPage() {
   const location = useLocation();
   const { setBreadcrumbs } = useBreadcrumb();
   const [process, setProcess] = useState<any | null>(null);
+  const [images, setImages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('objective');
@@ -90,14 +92,17 @@ function ProcessPage() {
 
     Promise.all([
       apiFetch<Process>(`/processes/${slug}`),
-      apiFetch<any[]>(`/items/by-process/${slug}`)
+      apiFetch<any[]>(`/items/by-process/${slug}`),
+      apiFetch<any[]>(`/images/processes/${slug}`).catch(() => [])
     ])
-      .then(([processData, itemsData]) => {
+      .then(([processData, itemsData, imagesData]) => {
         if (!cancelled) {
           setProcess({
             ...processData,
             items: itemsData
           });
+          setImages(imagesData || []);
+          
           if (itemsData && itemsData.length > 0) {
             setActiveTab(itemsData[0].slug);
           }
@@ -178,6 +183,8 @@ function ProcessPage() {
             <DocumentViewer doc={process?.documents?.[0] ?? null} />
           </CardContent>
         </Card>
+
+        <ImageCarousel images={images} />
       </section>
     );
   }
@@ -239,7 +246,11 @@ function ProcessPage() {
                     new Date(b.createdAt).getTime() -
                     new Date(a.createdAt).getTime(),
                 )[0];
-                return <DocumentViewer doc={latestDoc} />;
+                return (
+                  <>
+                    <DocumentViewer doc={latestDoc} />
+                  </>
+                );
               }
 
               const typologies = activeItem?.typeItemProcesses ?? [];
@@ -250,7 +261,9 @@ function ProcessPage() {
                 <div className="space-y-6">
                   {hasDocs && (
                     docs.length === 1 && !hasTypologies ? (
-                      <DocumentViewer doc={docs[0]} />
+                      <>
+                        <DocumentViewer doc={docs[0]} />
+                      </>
                     ) : (
                       <div className="space-y-4">
                         <DocumentsTable data={docs} />
@@ -285,16 +298,24 @@ function ProcessPage() {
 
             {/* Solo si cae aca porque es un tab de los TABS normales (no dinamicos): */}
             {activeTab === 'objective' && (
-              <DocumentViewer doc={process?.objective ?? null} />
+              <>
+                <DocumentViewer doc={process?.objective ?? null} />
+              </>
             )}
             {activeTab === 'characterization' && (
-              <DocumentViewer doc={process?.characterization ?? null} />
+              <>
+                <DocumentViewer doc={process?.characterization ?? null} />
+              </>
             )}
             {activeTab === 'scope' && (
-              <DocumentViewer doc={process?.scope ?? null} />
+              <>
+                <DocumentViewer doc={process?.scope ?? null} />
+              </>
             )}
             {activeTab === 'policy' && (
-              <DocumentViewer doc={process?.policy ?? null} />
+              <>
+                <DocumentViewer doc={process?.policy ?? null} />
+              </>
             )}
             {activeTab === 'documents' && (
               <div className="space-y-4">
@@ -308,6 +329,8 @@ function ProcessPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ImageCarousel images={images} />
     </section>
   );
 }

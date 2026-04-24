@@ -13,6 +13,7 @@ import { CustomThrottlerGuard } from './auth/guards/custom-throttler.guard';
 import { ItemsModule } from './items/items.module';
 import { ConfigModule } from '@nestjs/config';
 import { TypesModule } from './types/types.module';
+import { ImagesModule } from './images/images.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { TypesModule } from './types/types.module';
     DocumentModule,
     ItemsModule,
     TypesModule,
+    ImagesModule,
   ],
   controllers: [AppController],
   providers: [
