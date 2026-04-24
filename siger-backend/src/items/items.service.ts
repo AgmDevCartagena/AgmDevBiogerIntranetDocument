@@ -157,8 +157,11 @@ export class ItemsService {
         code: string,
         userId: string,
         name?: string,
+        newCode?: string,
+        version?: string,
+        publishedAt?: string,
         file?: Express.Multer.File,
     ) {
-        return this.documentService.update(itemId, code, userId, name, file);
+        return this.documentService.update(itemId, code, userId, name, newCode, version, publishedAt, file);
     }
 }

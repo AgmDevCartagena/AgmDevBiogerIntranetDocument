@@ -17,6 +17,7 @@ import { Roles } from 'src/auth/decorators/roles.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import type { SafeUser } from 'src/auth/decorators/current-user.decorator';
+import { UpdateDocumentDto } from 'src/document/dto/update-document.dto';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
@@ -88,7 +89,7 @@ export class ProcessController {
   async updateDocument(
     @Param('slug') slug: string,
     @Param('code') code: string,
-    @Body('name') name: string,
+    @Body() dto: UpdateDocumentDto,
     @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentUser() user: SafeUser
   ) {
@@ -99,7 +100,10 @@ export class ProcessController {
       process.id,
       code,
       user.id,
-      name,
+      dto.name,
+      dto.code,
+      dto.version,
+      dto.publishedAt,
       file
     );
   }

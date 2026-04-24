@@ -31,7 +31,7 @@ export class DocumentController {
   constructor(
     private readonly documentService: DocumentService,
     private readonly prisma: PrismaService,
-  ) {}
+  ) { }
 
   // --- Nested under /processes/:slug/documents ---
 
@@ -78,6 +78,9 @@ export class DocumentController {
       code,
       user.id,
       dto.name,
+      dto.code,
+      dto.version,
+      dto.publishedAt,
       file,
     );
   }

@@ -144,6 +144,9 @@ export class DocumentService {
     code: string,
     uploadedById: string,
     name?: string,
+    newCode?: string,
+    version?: string,
+    publishedAt?: string,
     file?: Express.Multer.File,
   ) {
     const doc = await this.findByCodeForProcess(processId, code)
@@ -152,7 +155,7 @@ export class DocumentService {
       select: { name: true }
     })
     if (!process) throw new NotFoundException('Proceso no encontrado');
-    return this.handleUpdate(doc, process.name, uploadedById, name, file);
+    return this.handleUpdate(doc, process.name, uploadedById, name, newCode, version, publishedAt, file);
   }
 
   async create(
@@ -238,6 +241,9 @@ export class DocumentService {
     code: string,
     uploadedById: string,
     name?: string,
+    newCode?: string,
+    version?: string,
+    publishedAt?: string,
     file?: Express.Multer.File,
   ) {
     const doc = await this.findByCode(processItemId, code);
@@ -247,7 +253,7 @@ export class DocumentService {
     });
     if (!itemProcess) throw new NotFoundException('Elemento de proceso no encontrado');
 
-    return this.handleUpdate(doc, itemProcess.title, uploadedById, name, file);
+    return this.handleUpdate(doc, itemProcess.title, uploadedById, name, newCode, version, publishedAt, file);
   }
 
   async updateForType(
@@ -255,6 +261,9 @@ export class DocumentService {
     code: string,
     uploadedById: string,
     name?: string,
+    newCode?: string,
+    version?: string,
+    publishedAt?: string,
     file?: Express.Multer.File,
   ) {
     const doc = await this.findByCodeForType(typeItemProcessId, code);
@@ -264,7 +273,7 @@ export class DocumentService {
     });
     if (!typeProcess) throw new NotFoundException('Elemento de tipo no encontrado');
 
-    return this.handleUpdate(doc, typeProcess.name, uploadedById, name, file);
+    return this.handleUpdate(doc, typeProcess.name, uploadedById, name, newCode, version, publishedAt, file);
   }
 
   private async handleUpdate(
@@ -272,13 +281,16 @@ export class DocumentService {
     processTitle: string,
     uploadedById: string,
     name?: string,
+    code?: string,
+    version?: string,
+    publishedAt?: string,
     file?: Express.Multer.File,
   ) {
     if (file) this.validateFile(file);
 
     // If file is being replaced, save old version to history
     if (file) {
-      const newVersion = this.incrementVersion(doc.version);
+      const newVersion = version || this.incrementVersion(doc.version);
       const newDocName = name ?? doc.name;
       const newFileUrl = await this.saveFile({
         processName: processTitle,
@@ -303,8 +315,9 @@ export class DocumentService {
         where: { id: doc.id },
         data: {
           ...(name ? { name } : {}),
-          version: newVersion,
-          publishedAt: new Date(),
+          ...(code ? { code } : {}),
+          ...(version ? { version } : {}),
+          publishedAt: publishedAt ? new Date(publishedAt) : doc.publishedAt,
           fileUrl: newFileUrl,
           fileName: file.originalname,
           fileMimeType: file.mimetype,
@@ -316,7 +329,12 @@ export class DocumentService {
     // Only name update, no file change
     return this.prisma.document.update({
       where: { id: doc.id },
-      data: { ...(name ? { name } : {}) },
+      data: {
+        ...(name ? { name } : {}),
+        ...(code ? { code } : {}),
+        ...(version ? { version } : {}),
+        ...(publishedAt ? { publishedAt: new Date(publishedAt) } : {}),
+      },
     });
   }
 

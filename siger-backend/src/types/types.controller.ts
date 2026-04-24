@@ -6,6 +6,7 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import type { SafeUser } from 'src/auth/decorators/current-user.decorator';
 import { CreateDocumentDto } from 'src/document/dto/create-document.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { UpdateDocumentDto } from 'src/document/dto/update-document.dto';
 
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -70,7 +71,7 @@ export class TypesController {
     async updateDocument(
         @Param('id') id: string,
         @Param('code') code: string,
-        @Body() dto: CreateDocumentDto,
+        @Body() dto: UpdateDocumentDto,
         @CurrentUser() user: SafeUser,
         @UploadedFile() file: Express.Multer.File 
     ) {
@@ -86,6 +87,9 @@ export class TypesController {
             code,
             user.id,
             dto.name,
+            dto.code,
+            dto.version,
+            dto.publishedAt,
             file
         )
     }

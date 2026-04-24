@@ -121,8 +121,11 @@ export class ProcessService {
     code: string,
     userId: string,
     name?: string,
+    newCode?: string,
+    version?: string,
+    publishedAt?: string,
     file?: Express.Multer.File
   ) {
-    return this.docsService.updateForProcess(processId, code, userId, name, file);
+    return this.docsService.updateForProcess(processId, code, userId, name, newCode, version, publishedAt, file);
   }
 }

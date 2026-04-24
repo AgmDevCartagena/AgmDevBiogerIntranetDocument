@@ -757,17 +757,14 @@ function EditForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState(doc.name);
+  const [code, setCode] = useState(doc.code);
+  const [version, setVersion] = useState(doc.version);
+  const [publishedAt, setPublishedAt] = useState(
+    doc.publishedAt ? doc.publishedAt.slice(0, 10) : '',
+  );
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  function incrementVersion(v: string) {
-    const parts = v.split('.');
-    const minor = parseInt(parts[1] ?? '0', 10) + 1;
-    return `${parts[0]}.${minor}`;
-  }
-
-  const nextVersion = file ? incrementVersion(doc.version) : null;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -775,7 +772,10 @@ function EditForm({
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append('name', name);
+      formData.append('name', name.trim());
+      formData.append('code', code.trim());
+      formData.append('version', version.trim());
+      formData.append('publishedAt', publishedAt);
       if (file) formData.append('file', file);
 
       // Use the specific endpoint based on whether it's for an item or a type
@@ -802,22 +802,22 @@ function EditForm({
       <FieldGroup>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field>
-            <FieldLabel>Código</FieldLabel>
-            <Input value={doc.code} disabled />
+            <FieldLabel htmlFor="edit-code">Código</FieldLabel>
+            <Input
+              id="edit-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              required
+            />
           </Field>
           <Field>
-            <FieldLabel>Versión actual</FieldLabel>
+            <FieldLabel htmlFor="edit-version">Versión</FieldLabel>
             <Input
-              value={
-                nextVersion ? `${doc.version} → ${nextVersion}` : doc.version
-              }
-              disabled
+              id="edit-version"
+              value={version}
+              onChange={(e) => setVersion(e.target.value)}
+              required
             />
-            {nextVersion && (
-              <FieldDescription>
-                Se actualizará automáticamente al guardar.
-              </FieldDescription>
-            )}
           </Field>
         </div>
         <Field>
@@ -826,6 +826,16 @@ function EditForm({
             id="edit-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="edit-published-at">Fecha de publicación</FieldLabel>
+          <Input
+            id="edit-published-at"
+            type="date"
+            value={publishedAt}
+            onChange={(e) => setPublishedAt(e.target.value)}
             required
           />
         </Field>

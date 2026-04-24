@@ -105,10 +105,13 @@ export class TypesService {
         typeId: string,
         code: string,
         userId: string,
-        name: string,
-        file: Express.Multer.File,
+        name?: string,
+        newCode?: string,
+        version?: string,
+        publishedAt?: string,
+        file?: Express.Multer.File,
     ) {
-        return this.documentService.updateForType(typeId, code, userId, name, file);
+        return this.documentService.updateForType(typeId, code, userId, name, newCode, version, publishedAt, file);
     }
 
 }
