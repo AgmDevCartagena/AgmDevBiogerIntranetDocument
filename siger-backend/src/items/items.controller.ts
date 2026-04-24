@@ -1,10 +1,11 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { ItemsService } from './items.service';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import type { SafeUser } from 'src/auth/decorators/current-user.decorator';
 import { DocumentService } from 'src/document/document.service';
+import { Public } from 'src/auth/decorators/public.decorator';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
@@ -29,7 +30,6 @@ function validateSpecialFile(file: Express.Multer.File) {
 export class ItemsController {
     constructor(
         private readonly itemsService: ItemsService,
-        private readonly documentService: DocumentService
     ) { }
 
     @Roles('ADMIN', 'EDITOR')
@@ -41,7 +41,7 @@ export class ItemsController {
         return this.itemsService.create(processId, title, slug);
     }
 
-    @Roles('ADMIN', 'EDITOR')
+    @Public()
     @Get('by-process/:processSlug')
     async findAll(@Param('processSlug') processSlug: string) {
         return this.itemsService.findAll(processSlug);
@@ -54,27 +54,54 @@ export class ItemsController {
     }
 
     @Roles('ADMIN', 'EDITOR')
-    @Post(':slug')
+    @Post(':id/documents')
     @UseInterceptors(FileInterceptor('file', {
         limits: { fileSize: MAX_FILE_SIZE },
     }))
     async uploadDocuments(
-        @Param('slug') slug: string,
+        @Param('id') id: string,
+        @Body('name') name: string,
         @UploadedFile() file: Express.Multer.File,
         @CurrentUser() user: SafeUser
     ) {
-        const item = await this.itemsService.findBySlug(slug);
+        const item = await this.itemsService.findById(id);
         if (!item) throw new NotFoundException('Item no encontrado');
         validateSpecialFile(file);
 
-        const doc = await this.documentService.create(
+        const doc = await this.itemsService.createDocument(
             item.id,
             user.id,
-            `${item.title}`,
+            name || `${item.title}`,
             file,
         )
 
         return doc;
+    }
+
+    @Roles('ADMIN', 'EDITOR')
+    @Patch(':id/documents/:code')
+    @UseInterceptors(FileInterceptor('file', {
+        limits: { fileSize: MAX_FILE_SIZE },
+    }))
+    async updateDocument(
+        @Param('id') id: string,
+        @Param('code') code: string,
+        @Body('name') name: string,
+        @UploadedFile() file: Express.Multer.File | undefined,
+        @CurrentUser() user: SafeUser
+    ) {
+        const item = await this.itemsService.findById(id);
+        if (!item) throw new NotFoundException('Item no encontrado');
+
+        if (file) validateSpecialFile(file);
+
+        return this.itemsService.updateDocument(
+            item.id,
+            code,
+            user.id,
+            name,
+            file,
+        );
     }
 
     @Roles('ADMIN', 'EDITOR')

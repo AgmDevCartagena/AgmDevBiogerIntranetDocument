@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ProcessItem } from 'generated/prisma/client';
+import { DocumentService } from 'src/document/document.service';
 import { PrismaService } from 'src/prisma.service';
 
 @Injectable()
@@ -7,7 +7,8 @@ export class ItemsService {
     private logger = new Logger()
 
     constructor(
-        private readonly prisma: PrismaService
+        private readonly prisma: PrismaService,
+        private readonly documentService: DocumentService,
     ) { }
 
 
@@ -30,6 +31,7 @@ export class ItemsService {
                 title: true,
                 slug: true,
                 documents: {
+                    where: { isActive: true, deletedAt: null },
                     select: {
                         id: true,
                         code: true,
@@ -38,6 +40,25 @@ export class ItemsService {
                         publishedAt: true,
                         fileUrl: true,
                         fileMimeType: true
+                    }
+                },
+                typeItemProcesses: {
+                    where: { isActive: true, deletedAt: null },
+                    select: {
+                        id: true,
+                        name: true,
+                        typeItems: {
+                            where: { isActive: true, deletedAt: null },
+                            select: {
+                                id: true,
+                                code: true,
+                                name: true,
+                                version: true,
+                                publishedAt: true,
+                                fileUrl: true,
+                                fileMimeType: true
+                            }
+                        }
                     }
                 }
             }
@@ -113,5 +134,25 @@ export class ItemsService {
                 deletedAt: new Date()
             }
         })
+    }
+
+    async createDocument(
+        itemId: string,
+        userId: string,
+        name: string,
+        file: Express.Multer.File,
+
+    ) {
+        return this.documentService.create(itemId, userId, name, file);
+    }
+
+    async updateDocument(
+        itemId: string,
+        code: string,
+        userId: string,
+        name?: string,
+        file?: Express.Multer.File,
+    ) {
+        return this.documentService.update(itemId, code, userId, name, file);
     }
 }

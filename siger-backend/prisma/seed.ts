@@ -59,6 +59,62 @@ const PROCESSES = [
   },
 ];
 
+const DEFAULT_PROCESS_ITEMS = [
+  { title: 'Objetivo del proceso', slug: 'objetivo-del-proceso' },
+  { title: 'Caracterización', slug: 'caracterizacion' },
+  { title: 'Documentos asociados', slug: 'documentos-asociados' },
+];
+
+const GESTION_INTEGRAL_ITEMS = [
+  { title: 'Gestión Integral', slug: 'gestion-integral' },
+  { title: 'Alcance', slug: 'alcance' },
+  { title: 'Políticas del SIG', slug: 'politicas-del-sig' },
+];
+
+async function ensureProcessItems(
+  prisma: PrismaClient,
+  processSlug: string,
+  items: Array<{ title: string; slug: string }>,
+) {
+  const process = await prisma.process.findUnique({
+    where: { slug: processSlug },
+    select: { id: true },
+  });
+
+  if (!process) {
+    throw new Error(`Proceso no encontrado: ${processSlug}`);
+  }
+
+  for (const item of items) {
+    const existing = await prisma.processItem.findFirst({
+      where: {
+        processId: process.id,
+        slug: item.slug,
+      },
+    });
+
+    if (existing) {
+      await prisma.processItem.update({
+        where: { id: existing.id },
+        data: {
+          title: item.title,
+          isActive: true,
+          deletedAt: null,
+        },
+      });
+      continue;
+    }
+
+    await prisma.processItem.create({
+      data: {
+        processId: process.id,
+        title: item.title,
+        slug: item.slug,
+      },
+    });
+  }
+}
+
 async function main() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
   const prisma = new PrismaClient({ adapter });
@@ -72,6 +128,16 @@ async function main() {
     });
   }
   console.log(`✓ ${PROCESSES.length} procesos creados/actualizados`);
+
+  for (const process of PROCESSES) {
+    const items =
+      process.slug === 'gestion-integral'
+        ? GESTION_INTEGRAL_ITEMS
+        : DEFAULT_PROCESS_ITEMS;
+
+    await ensureProcessItems(prisma, process.slug, items);
+  }
+  console.log('✓ Secciones base creadas/actualizadas para cada proceso');
 
   // Seed default admin user
   const adminEmail = 'admin@bioger.gov.co';

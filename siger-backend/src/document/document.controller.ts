@@ -26,7 +26,7 @@ import { PrismaService } from 'src/prisma.service';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
-@Controller()
+@Controller("docs")
 export class DocumentController {
   constructor(
     private readonly documentService: DocumentService,

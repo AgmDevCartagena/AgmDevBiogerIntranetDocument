@@ -38,14 +38,22 @@ import {
   DocumentPreviewDialog,
 } from '@/components/document-preview';
 
+type TypeItemProcessSummary = {
+  id: string;
+  name: string;
+  typeItems: DocumentItem[];
+};
+
 type ProcessItemSummary = {
   id: string;
   title: string;
   slug: string;
   documents: DocumentItem[];
+  typeItemProcesses?: TypeItemProcessSummary[];
 };
 
 type ProcessSummary = {
+  id: string;
   name: string;
   slug: string;
   objective: DocumentItem | null;
@@ -76,11 +84,17 @@ type View =
   | { kind: 'list' }
   | { kind: 'detail'; process: ProcessSummary }
   | { kind: 'create'; process: ProcessSummary; item: ProcessItemSummary }
-  | { kind: 'edit'; process: ProcessSummary; doc: DocumentItem; item: ProcessItemSummary }
+  | { kind: 'create-type-doc'; process: ProcessSummary; type: TypeItemProcessSummary }
+  | { kind: 'edit'; process: ProcessSummary; doc: DocumentItem; item?: ProcessItemSummary; type?: TypeItemProcessSummary }
   | { kind: 'history'; process: ProcessSummary; doc: DocumentItem }
-  | { kind: 'create-section'; process: ProcessSummary };
+  | { kind: 'create-section'; process: ProcessSummary }
+  | { kind: 'create-typology'; process: ProcessSummary; item: ProcessItemSummary };
 
-const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sig', 'politicas-del-sig']);
+const DOCUMENT_ONLY_SLUGS = new Set([
+  'objetivos-del-sig',
+  'politicas-del-sig',
+  'gestion-integral',
+]);
 
 export default function AdminProcessesPage() {
   const [view, setView] = useState<View>({ kind: 'list' });
@@ -105,10 +119,6 @@ export default function AdminProcessesPage() {
     setError(null);
     try {
       const proc = await apiFetch<any>(`/processes/${slug}`);
-      // Como tu API ahora devuelve todo anidado, asumimos que los documentos se sacarán 
-      // de los items o de donde los tengas mapeados. 
-      // Si la API no retorna lista de 'documents' directos, evitamos fallos seteando array vacío
-      setDocuments(proc.documents || []); 
       return proc;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar proceso');
@@ -123,7 +133,7 @@ export default function AdminProcessesPage() {
     setError(null);
     try {
       const history = await apiFetch<HistoryEntry[]>(
-        `/documents/${docId}/history`,
+        `/docs/documents/${docId}/history`,
       );
       setHistoryEntries(history);
     } catch (e) {
@@ -162,13 +172,15 @@ export default function AdminProcessesPage() {
       ? 'Gestión de Procesos'
       : view.kind === 'detail'
         ? view.process.name
-        : view.kind === 'create'
+        : view.kind === 'create' || view.kind === 'create-type-doc'
           ? 'Nuevo Documento'
           : view.kind === 'create-section'
             ? 'Nueva Sección'
-            : view.kind === 'edit'
-              ? `Editar: ${view.doc.code}`
-              : `Historial: ${view.doc.name}`;
+            : view.kind === 'create-typology'
+              ? 'Nueva Tipología'
+              : view.kind === 'edit'
+                ? `Editar: ${view.doc.code}`
+                : `Historial: ${view.doc.name}`;
 
   function renderContent() {
     if (listLoading || contentLoading) {
@@ -228,11 +240,21 @@ export default function AdminProcessesPage() {
             onCancel={() => setView({ kind: 'detail', process: view.process })}
           />
         );
+      case 'create-type-doc':
+        return (
+          <CreateForm
+            process={view.process}
+            type={view.type}
+            onSuccess={() => goToDetail(view.process)}
+            onCancel={() => setView({ kind: 'detail', process: view.process })}
+          />
+        );
       case 'edit':
         return (
           <EditForm
             process={view.process}
             item={view.item}
+            type={view.type}
             doc={view.doc}
             onSuccess={() => goToDetail(view.process)}
             onCancel={() => setView({ kind: 'detail', process: view.process })}
@@ -242,6 +264,14 @@ export default function AdminProcessesPage() {
         return (
           <CreateSectionForm
             process={view.process}
+            onSuccess={() => goToDetail(view.process)}
+            onCancel={() => setView({ kind: 'detail', process: view.process })}
+          />
+        );
+      case 'create-typology':
+        return (
+          <CreateTypologyForm
+            item={view.item}
             onSuccess={() => goToDetail(view.process)}
             onCancel={() => setView({ kind: 'detail', process: view.process })}
           />
@@ -276,6 +306,7 @@ export default function AdminProcessesPage() {
     </section>
   );
 }
+
 
 
 function SpecialDocUpload({
@@ -441,7 +472,7 @@ function DocumentList({
         <TableBody>
           {documents.map((doc) => {
             const downloadUrl = apiUrl(
-              `/documents/${doc.id}/download?disposition=attachment`,
+              `/docs/documents/${doc.id}/download?disposition=attachment`,
             );
             return (
               <TableRow key={doc.id}>
@@ -567,14 +598,75 @@ function CreateSectionForm({
   );
 }
 
-function CreateForm({
-  process,
+function CreateTypologyForm({
   item,
   onSuccess,
   onCancel,
 }: {
-  process: ProcessSummary;
   item: ProcessItemSummary;
+  onSuccess: () => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!name) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      await apiFetch(`/types`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, itemId: item.id }),
+      });
+      onSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al crear tipología');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="type-name">Nombre de la tipología</FieldLabel>
+          <Input
+            id="type-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ej: Manuales, Formatos, etc."
+            required
+          />
+        </Field>
+        {error && <FieldError>{error}</FieldError>}
+        <div className="flex gap-3 pt-2">
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Creando...' : 'Crear tipología'}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancelar
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+function CreateForm({
+  process,
+  item,
+  type,
+  onSuccess,
+  onCancel,
+}: {
+  process: ProcessSummary;
+  item?: ProcessItemSummary;
+  type?: TypeItemProcessSummary;
   onSuccess: () => void;
   onCancel: () => void;
 }) {
@@ -585,16 +677,22 @@ function CreateForm({
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!file) return;
+    if (!file || !name.trim()) return;
     setError(null);
     setSubmitting(true);
     try {
       const formData = new FormData();
-      formData.append('name', name);
+      formData.append('name', name.trim());
       formData.append('file', file);
-      await apiFetch(`/items/${item.slug}`, {
+
+      // Use the specific endpoint based on whether it's for an item or a type
+      const endpoint = item 
+        ? `/items/${item.id}/documents`
+        : `/types/${type?.id}/documents`;
+
+      await apiFetch(endpoint, {
         method: 'POST',
-        body: formData,
+        body: formData, // apiFetch should handle FormData without setting Content-Type
       });
       onSuccess();
     } catch (err) {
@@ -626,7 +724,7 @@ function CreateForm({
             required
           />
           <FieldDescription>
-            Formatos admitidos: PDF, Word, Excel, imágenes. Máximo 50 MB.
+            Formatos admitidos: PDF, Word, Excel, imágenes. Máximo 100 MB.
           </FieldDescription>
         </Field>
         {error && <FieldError>{error}</FieldError>}
@@ -646,12 +744,14 @@ function CreateForm({
 function EditForm({
   process,
   item,
+  type,
   doc,
   onSuccess,
   onCancel,
 }: {
   process: ProcessSummary;
-  item: ProcessItemSummary;
+  item?: ProcessItemSummary;
+  type?: TypeItemProcessSummary;
   doc: DocumentItem;
   onSuccess: () => void;
   onCancel: () => void;
@@ -677,7 +777,13 @@ function EditForm({
       const formData = new FormData();
       formData.append('name', name);
       if (file) formData.append('file', file);
-      await apiFetch(`/items/${item.slug}/documents/${doc.code}`, {
+
+      // Use the specific endpoint based on whether it's for an item or a type
+      const endpoint = item 
+        ? `/items/${item.id}/documents/${doc.code}`
+        : `/types/${type?.id}/documents/${doc.code}`;
+
+      await apiFetch(endpoint, {
         method: 'PATCH',
         body: formData,
       });
@@ -805,41 +911,93 @@ function ProcessItemSection({
 
   return (
     <div className="rounded-lg border bg-card shadow-sm overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full items-center justify-between bg-muted/20 p-4 transition-colors hover:bg-muted/40"
-      >
-        <h4 className="text-md font-semibold text-primary">{item.title}</h4>
-        <IconChevronRight
-          className={`size-5 text-muted-foreground transition-transform ${
-            isOpen ? 'rotate-90' : ''
-          }`}
-        />
-      </button>
-      {isOpen && (
-        <div className="border-t p-4 space-y-4">
-          <div className="flex justify-between items-center">
-            <h5 className="font-medium text-sm text-foreground">
-              Documentos de la sección
-            </h5>
-            <Button
-              size="sm"
-              onClick={() =>
-                onViewChange({ kind: 'create', process, item })
-              }
-            >
-              <IconPlus size={16} className="mr-1" />
-              Nuevo documento
-            </Button>
-          </div>
-          <DocumentList
-            documents={item.documents}
-            onEdit={(doc) =>
-              onViewChange({ kind: 'edit', process, doc, item })
-            }
-            onHistory={(doc) => onHistory(process, doc)}
+      <div className="flex items-center justify-between bg-muted/20 pr-4">
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex flex-1 items-center justify-between p-4 transition-colors hover:bg-muted/40"
+        >
+          <h4 className="text-md font-semibold text-primary">{item.title}</h4>
+          <IconChevronRight
+            className={`size-5 text-muted-foreground transition-transform ${
+              isOpen ? 'rotate-90' : ''
+            }`}
           />
+        </button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onViewChange({ kind: 'create-typology', process, item })}
+            title="Añadir tipología"
+          >
+            <IconPlus size={16} />
+            <span className="ml-1 hidden md:inline">Tipología</span>
+          </Button>
+        </div>
+      </div>
+      {isOpen && (
+        <div className="border-t p-4 space-y-6">
+          {/* Section Direct Documents */}
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <h5 className="font-medium text-sm text-foreground">
+                Documentos generales de la sección
+              </h5>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() =>
+                  onViewChange({ kind: 'create', process, item })
+                }
+              >
+                <IconPlus size={14} className="mr-1" />
+                Añadir documento
+              </Button>
+            </div>
+            <DocumentList
+              documents={item.documents}
+              onEdit={(doc) =>
+                onViewChange({ kind: 'edit', process, doc, item })
+              }
+              onHistory={(doc) => onHistory(process, doc)}
+            />
+          </div>
+
+          {/* Typologies */}
+          {item.typeItemProcesses && item.typeItemProcesses.length > 0 && (
+            <div className="space-y-4 pt-4 border-t">
+              <h5 className="font-medium text-sm text-foreground">
+                Tipologías
+              </h5>
+              <div className="space-y-4 ml-4">
+                {item.typeItemProcesses.map((type) => (
+                  <div key={type.id} className="space-y-2 border-l-2 pl-4">
+                    <div className="flex items-center justify-between">
+                      <h6 className="text-sm font-semibold text-muted-foreground">
+                        {type.name}
+                      </h6>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => onViewChange({ kind: 'create-type-doc', process, type })}
+                      >
+                        <IconPlus size={14} className="mr-1" />
+                        Subir a {type.name}
+                      </Button>
+                    </div>
+                    <DocumentList
+                      documents={type.typeItems}
+                      onEdit={(doc) =>
+                        onViewChange({ kind: 'edit', process, doc, type })
+                      }
+                      onHistory={(doc) => onHistory(process, doc)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

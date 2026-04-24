@@ -46,9 +46,34 @@ export class DocumentService {
     });
   }
 
+  async findByTypeItem(typeItemId: string) {
+    return this.prisma.document.findMany({
+      where: { typeItemProcessId: typeItemId, isActive: true, deletedAt: null },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        version: true,
+        publishedAt: true,
+        fileName: true,
+        fileMimeType: true,
+        fileSizeBytes: true,
+      },
+      orderBy: { code: 'asc' },
+    });
+  }
+
   async findByCode(processItemId: string, code: string) {
     const doc = await this.prisma.document.findFirst({
       where: { processItemId, code, isActive: true, deletedAt: null },
+    });
+    if (!doc) throw new NotFoundException('Documento no encontrado');
+    return doc;
+  }
+
+  async findByCodeForType(typeItemProcessId: string, code: string) {
+    const doc = await this.prisma.document.findFirst({
+      where: { typeItemProcessId, code, isActive: true, deletedAt: null },
     });
     if (!doc) throw new NotFoundException('Documento no encontrado');
     return doc;
@@ -76,7 +101,7 @@ export class DocumentService {
     });
     if (!itemProcess) throw new NotFoundException('Elemento de proceso no encontrado');
 
-    const code = await this.generateCode(processItemId);
+    const code = await this.generateCode({ processItemId });
     const version = '1.0';
     const fileUrl = await this.saveFile({
       processName: itemProcess.title,
@@ -101,6 +126,45 @@ export class DocumentService {
     });
   }
 
+  async createForType(
+    typeItemProcessId: string,
+    uploadedById: string,
+    name: string,
+    file: Express.Multer.File,
+  ) {
+    this.validateFile(file);
+
+    const typeProcess = await this.prisma.typeItemProcess.findUnique({
+      where: { id: typeItemProcessId },
+      select: { name: true },
+    });
+    if (!typeProcess) throw new NotFoundException('Elemento de tipo no encontrado');
+
+    const code = await this.generateCode({ typeItemProcessId });
+    const version = '1.0';
+    const fileUrl = await this.saveFile({
+      processName: typeProcess.name,
+      documentName: name,
+      version,
+      file,
+    });
+
+    return this.prisma.document.create({
+      data: {
+        code,
+        name,
+        version,
+        publishedAt: new Date(),
+        fileUrl,
+        fileName: file.originalname,
+        fileMimeType: file.mimetype,
+        fileSizeBytes: file.size,
+        uploadedById,
+        typeItemProcessId,
+      },
+    });
+  }
+
   async update(
     processItemId: string,
     code: string,
@@ -115,6 +179,33 @@ export class DocumentService {
     });
     if (!itemProcess) throw new NotFoundException('Elemento de proceso no encontrado');
 
+    return this.handleUpdate(doc, itemProcess.title, uploadedById, name, file);
+  }
+
+  async updateForType(
+    typeItemProcessId: string,
+    code: string,
+    uploadedById: string,
+    name?: string,
+    file?: Express.Multer.File,
+  ) {
+    const doc = await this.findByCodeForType(typeItemProcessId, code);
+    const typeProcess = await this.prisma.typeItemProcess.findUnique({
+      where: { id: typeItemProcessId },
+      select: { name: true },
+    });
+    if (!typeProcess) throw new NotFoundException('Elemento de tipo no encontrado');
+
+    return this.handleUpdate(doc, typeProcess.name, uploadedById, name, file);
+  }
+
+  private async handleUpdate(
+    doc: any,
+    processTitle: string,
+    uploadedById: string,
+    name?: string,
+    file?: Express.Multer.File,
+  ) {
     if (file) this.validateFile(file);
 
     // If file is being replaced, save old version to history
@@ -122,7 +213,7 @@ export class DocumentService {
       const newVersion = this.incrementVersion(doc.version);
       const newDocName = name ?? doc.name;
       const newFileUrl = await this.saveFile({
-        processName: itemProcess.title,
+        processName: processTitle,
         documentName: newDocName,
         version: newVersion,
         file,
@@ -182,7 +273,7 @@ export class DocumentService {
       where: {
         isActive: true,
         deletedAt: null,
-        ...(itemProcessId ? { itemProcessId } : {}),
+        ...(itemProcessId ? { processItemId: itemProcessId } : {}),
         ...(query
           ? {
             OR: [
@@ -247,8 +338,21 @@ export class DocumentService {
     return this.storage.saveFile(relativePath, file.buffer, file.mimetype);
   }
 
-  private async generateCode(processItemId: string): Promise<string> {
-    const count = await this.prisma.document.count({ where: { processItemId } });
+  private async generateCode({
+    processItemId,
+    typeItemProcessId,
+  }: {
+    processItemId?: string;
+    typeItemProcessId?: string;
+  }): Promise<string> {
+    const count = await this.prisma.document.count({
+      where: {
+        OR: [
+          ...(processItemId ? [{ processItemId }] : []),
+          ...(typeItemProcessId ? [{ typeItemProcessId }] : []),
+        ],
+      },
+    });
     const num = (count + 1).toString().padStart(3, '0');
     return `DOC-${num}`;
   }

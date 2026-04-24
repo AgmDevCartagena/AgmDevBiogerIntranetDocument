@@ -58,11 +58,30 @@ model ProcessItem {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  process   Process    @relation(fields: [processId], references: [id])
-  documents Document[] @relation("ItemDocuments")
+  process           Process           @relation(fields: [processId], references: [id])
+  documents         Document[]        @relation("ItemDocuments")
+  typeItemProcesses  TypeItemProcess[]
 
   @@index([processId])
   @@map("process_items")
+}
+
+model TypeItemProcess {
+  id   String @id @default(cuid())
+  name String
+
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  processItemId String
+  processItem   ProcessItem @relation(fields: [processItemId], references: [id])
+  typeItems     Document[]  @relation("TypeItemProcessDocuments")
+
+  @@index([processItemId])
+
+  @@map("type_item_process")
 }
 
 model ProcessEditor {
@@ -101,9 +120,14 @@ model Document {
   uploadedById String
   uploadedBy   User   @relation("UploadedBy", fields: [uploadedById], references: [id])
 
+  typeItemProcessId String?
+  typeItemProcess   TypeItemProcess? @relation("TypeItemProcessDocuments", fields: [typeItemProcessId], references: [id])
+
+
   history DocumentHistory[]
 
   @@index([processItemId])
+  @@index([typeItemProcessId])
   @@index([code])
   @@index([name])
   @@map("documents")

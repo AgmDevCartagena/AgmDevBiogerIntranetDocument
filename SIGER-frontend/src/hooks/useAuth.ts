@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -40,7 +41,10 @@ export function useAuthProvider(): AuthState {
         if (!cancelled) setUser(data);
       })
       .catch(() => {
-        if (!cancelled) setUser(null);
+        if (!cancelled) {
+          localStorage.removeItem('accessToken');
+          setUser(null);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -65,6 +69,7 @@ export function useAuthProvider(): AuthState {
     } catch {
       /* ignore */
     }
+    localStorage.removeItem('accessToken');
     setUser(null);
   }, []);
 
@@ -73,6 +78,7 @@ export function useAuthProvider(): AuthState {
     if (!user) return;
     const interval = setInterval(() => {
       apiFetch<AuthUser>('/auth/me').catch(() => {
+        localStorage.removeItem('accessToken');
         setUser(null);
       });
     }, 60_000);

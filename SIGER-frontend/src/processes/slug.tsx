@@ -1,6 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBreadcrumb } from '@/context/BreadcrumbContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import DocumentsTable from '@/documents/documents-table';
 import { apiFetch, apiUrl } from '@/lib/api';
 import type { Process } from '@/models/Process';
@@ -30,7 +36,7 @@ function DocumentViewer({ doc }: { doc: Document | null }) {
     );
   }
 
-  const viewUrl = apiUrl(`/documents/${doc.id}/download`);
+  const viewUrl = apiUrl(`/docs/documents/${doc.id}/download`);
   const isPdf = doc.fileMimeType === 'application/pdf';
   const isImage = doc.fileMimeType.startsWith('image/');
 
@@ -180,12 +186,11 @@ function ProcessPage() {
     );
   }
 
-  // Generate tabs dynamically based on the process's items fetched from the backend
   const visibleTabs = process?.items?.length > 0
     ? process.items.map((item: any) => ({
       key: item.slug,
       label: item.title,
-      icon: IconTarget, // Usamos IconTarget por defecto, o puedes mapear según el nombre si lo prefieres
+      icon: IconTarget, 
     }))
     : [];
 
@@ -231,14 +236,43 @@ function ProcessPage() {
             {process?.items?.some((i: any) => i.slug === activeTab) && (() => {
               const activeItem = process.items.find((i: any) => i.slug === activeTab);
               const docs = activeItem?.documents ?? [];
-
-              if (docs.length === 1) {
-                return <DocumentViewer doc={docs[0]} />;
-              }
+              const typologies = activeItem?.typeItemProcesses ?? [];
+              const hasTypologies = typologies.length > 0;
+              const hasDocs = docs.length > 0;
 
               return (
-                <div className="space-y-4">
-                  <DocumentsTable data={docs} />
+                <div className="space-y-6">
+                  {hasDocs && (
+                    docs.length === 1 && !hasTypologies ? (
+                      <DocumentViewer doc={docs[0]} />
+                    ) : (
+                      <div className="space-y-4">
+                        <DocumentsTable data={docs} />
+                      </div>
+                    )
+                  )}
+
+                  {hasTypologies && (
+                    <Accordion type="multiple" className="w-full">
+                      {typologies.map((typology: any) => {
+                        const typeDocs = typology.typeItems ?? [];
+                        return (
+                          <AccordionItem key={typology.id} value={typology.id}>
+                            <AccordionTrigger className="text-base font-semibold hover:no-underline">
+                              {typology.name}
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4">
+                              {typeDocs.length === 1 ? (
+                                <DocumentViewer doc={typeDocs[0]} />
+                              ) : (
+                                <DocumentsTable data={typeDocs} />
+                              )}
+                            </AccordionContent>
+                          </AccordionItem>
+                        );
+                      })}
+                    </Accordion>
+                  )}
                 </div>
               );
             })()}

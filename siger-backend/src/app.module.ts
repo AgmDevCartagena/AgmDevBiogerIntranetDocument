@@ -12,6 +12,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
 import { CustomThrottlerGuard } from './auth/guards/custom-throttler.guard';
 import { ItemsModule } from './items/items.module';
 import { ConfigModule } from '@nestjs/config';
+import { TypesModule } from './types/types.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { ConfigModule } from '@nestjs/config';
     ProcessModule,
     DocumentModule,
     ItemsModule,
+    TypesModule,
   ],
   controllers: [AppController],
   providers: [

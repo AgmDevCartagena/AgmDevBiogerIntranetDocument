@@ -49,6 +49,18 @@ export class ProcessService {
               where: { isActive: true, deletedAt: null },
               select: DOCUMENT_SELECT,
               orderBy: { publishedAt: 'desc' }
+            },
+            typeItemProcesses: {
+              where: { isActive: true, deletedAt: null },
+              select: {
+                id: true,
+                name: true,
+                typeItems: {
+                  where: { isActive: true, deletedAt: null },
+                  select: DOCUMENT_SELECT,
+                  orderBy: { publishedAt: 'desc' }
+                }
+              }
             }
           }
         }

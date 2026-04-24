@@ -12,64 +12,10 @@ import {
   IconFile,
 } from '@tabler/icons-react';
 
-type ProcessData = {
-  name: string;
-  slug: string;
-  objective: {
-    id: string;
-    code: string;
-    name: string;
-    version: string;
-    fileName: string;
-    fileMimeType: string;
-    fileSizeBytes: number;
-  } | null;
-  scope: {
-    id: string;
-    code: string;
-    name: string;
-    version: string;
-    fileName: string;
-    fileMimeType: string;
-    fileSizeBytes: number;
-  } | null;
-  policy: {
-    id: string;
-    code: string;
-    name: string;
-    version: string;
-    fileName: string;
-    fileMimeType: string;
-    fileSizeBytes: number;
-  } | null;
-};
-
-type DocumentType = 'objective' | 'scope' | 'policy';
-
-const PAGE_CONFIG: Record<DocumentType, { title: string; endpoint: string; label: string }> = {
-  objective: {
-    title: 'Gestión Integral',
-    endpoint: 'objective',
-    label: 'Gestión Integral',
-  },
-  scope: {
-    title: 'Alcance',
-    endpoint: 'scope',
-    label: 'Alcance del SIG',
-  },
-  policy: {
-    title: 'Políticas del SIG',
-    endpoint: 'policy',
-    label: 'Políticas del SIG',
-  },
-};
-
 export default function SigManagementPage() {
-  const { type } = useParams<{ type: string }>();
-  const docType = (type === 'objective' || type === 'scope' || type === 'policy') ? type : 'objective';
-  const config = PAGE_CONFIG[docType];
+  const { slug } = useParams<{ slug: string }>();
   
-  const [process, setProcess] = useState<ProcessData | null>(null);
+  const [process, setProcess] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -79,7 +25,7 @@ export default function SigManagementPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiFetch<ProcessData>('/processes/gestion-integral');
+      const data = await apiFetch<any>('/processes/gestion-integral');
       setProcess(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar datos');
@@ -92,15 +38,24 @@ export default function SigManagementPage() {
     loadProcess();
   }, [loadProcess]);
 
+  // Buscamos la sección actual basada en el slug de la URL
+  const section = process?.items?.find((i: any) => i.slug === slug);
+  // Tomamos el primer documento de la lista (manteniendo el diseño de un solo doc por sección)
+  const doc = section?.documents?.[0] ?? null;
+
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !section) return;
     setUploadError(null);
     setUploading(true);
     try {
       const formData = new FormData();
+      // Usamos el nombre del archivo como nombre del documento por defecto
+      formData.append('name', file.name.split('.')[0]);
       formData.append('file', file);
-      await apiFetch(`/processes/gestion-integral/${config.endpoint}`, {
+      
+      // Endpoint específico para la sección (item)
+      await apiFetch(`/items/${section.id}/documents`, {
         method: 'POST',
         body: formData,
       });
@@ -115,9 +70,11 @@ export default function SigManagementPage() {
   }
 
   async function handleRemove() {
+    if (!doc) return;
     setUploadError(null);
     try {
-      await apiFetch(`/processes/gestion-integral/${config.endpoint}`, { method: 'DELETE' });
+      // Endpoint específico para borrar documentos
+      await apiFetch(`/docs/documents/${doc.id}`, { method: 'DELETE' });
       loadProcess();
     } catch (err) {
       setUploadError(
@@ -143,36 +100,31 @@ export default function SigManagementPage() {
     );
   }
 
-  if (error) {
+  if (error || !section) {
     return (
       <section className="mx-auto w-full max-w-7xl">
         <Card>
           <CardContent>
-            <p className="py-8 text-center text-destructive">{error}</p>
+            <p className="py-8 text-center text-destructive">{error || 'Sección no encontrada'}</p>
           </CardContent>
         </Card>
       </section>
     );
   }
 
-  let doc = null;
-  if (docType === 'objective') doc = process?.objective ?? null;
-  else if (docType === 'scope') doc = process?.scope ?? null;
-  else if (docType === 'policy') doc = process?.policy ?? null;
-
   return (
     <section className="mx-auto w-full max-w-7xl space-y-4">
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <CardTitle className="text-2xl md:text-3xl">
-            {config.title}
+            {section.title}
           </CardTitle>
         </CardHeader>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>{config.label}</CardTitle>
+          <CardTitle>{section.title}</CardTitle>
           <p className="text-sm text-muted-foreground">
             Solo PDF e imágenes. Suba o reemplace el documento asociado.
           </p>
@@ -215,7 +167,7 @@ export default function SigManagementPage() {
                 <Button variant="ghost" size="icon" title="Descargar" asChild>
                   <a
                     href={apiUrl(
-                      `/documents/${doc.id}/download?disposition=attachment`,
+                      `/docs/documents/${doc.id}/download?disposition=attachment`,
                     )}
                     download
                   >
