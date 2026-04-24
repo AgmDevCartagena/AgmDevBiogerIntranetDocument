@@ -18,7 +18,15 @@ function AuthPage() {
         <IconChevronLeft className="group-hover:-translate-x-1 transition-transform" />
         <span className="text-lg font-medium">Volver</span>
       </Link>
-      <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+      <div
+        className="flex min-h-svh w-full items-center justify-center p-6 md:p-10"
+        style={{
+          backgroundImage: "url('/fondo.svg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
         <div className="w-full max-w-sm">
           <img
             src="/logo-siger.png"

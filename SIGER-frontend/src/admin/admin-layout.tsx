@@ -262,7 +262,7 @@ export default function AdminLayout() {
           <DialogHeader>
             <DialogTitle>Nueva Sección para Gestión Integral</DialogTitle>
             <DialogDescription>
-              Introduce el nombre de la nueva sección que deseas añadir al SIG.
+              Introduce el nombre de la nueva sección que deseas añadir.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateSection}>

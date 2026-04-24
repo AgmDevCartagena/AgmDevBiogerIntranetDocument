@@ -34,7 +34,7 @@ export function createColumns(onPreview: OnPreviewFn): ColumnDef<Document>[] {
       cell: ({ row }) => {
         const doc = row.original;
         const downloadUrl = apiUrl(
-          `/documents/${doc.id}/download?disposition=attachment`,
+          `/docs/documents/${doc.id}/download?disposition=attachment`,
         );
 
         return (

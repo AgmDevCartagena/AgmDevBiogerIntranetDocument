@@ -71,6 +71,20 @@ export class DocumentService {
     return doc;
   }
 
+  async findByCodeForProcess(processId: string, code: string) {
+    const doc = await this.prisma.document.findFirst({
+      where: {
+        processId,
+        code,
+        isActive: true,
+        deletedAt: null,
+      }
+    })
+
+    if (!doc) throw new NotFoundException('Documento no encontrado');
+    return doc;
+  }
+
   async findByCodeForType(typeItemProcessId: string, code: string) {
     const doc = await this.prisma.document.findFirst({
       where: { typeItemProcessId, code, isActive: true, deletedAt: null },
@@ -85,6 +99,60 @@ export class DocumentService {
     });
     if (!doc) throw new NotFoundException('Documento no encontrado');
     return doc;
+  }
+
+  async createForProcess(
+    processId: string,
+    uploadedById: string,
+    name: string,
+    file: Express.Multer.File,
+  ) {
+    this.validateFile(file);
+
+    const process = await this.prisma.process.findUnique({
+      where: { id: processId },
+      select: { name: true },
+    });
+    if (!process) throw new NotFoundException('Proceso no encontrado');
+    const code = await this.generateCode({ processId });
+    const version = '1.0';
+    const fileUrl = await this.saveFile({
+      processName: process.name,
+      documentName: name,
+      version: version,
+      file,
+    })
+
+    return this.prisma.document.create({
+      data: {
+        code,
+        name,
+        version,
+        publishedAt: new Date(),
+        fileUrl,
+        fileName: file.originalname,
+        fileMimeType: file.mimetype,
+        fileSizeBytes: file.size,
+        uploadedById,
+        processId,
+      }
+    })
+  }
+
+  async updateForProcess(
+    processId: string,
+    code: string,
+    uploadedById: string,
+    name?: string,
+    file?: Express.Multer.File,
+  ) {
+    const doc = await this.findByCodeForProcess(processId, code)
+    const process = await this.prisma.process.findUnique({
+      where: { id: processId },
+      select: { name: true }
+    })
+    if (!process) throw new NotFoundException('Proceso no encontrado');
+    return this.handleUpdate(doc, process.name, uploadedById, name, file);
   }
 
   async create(
@@ -341,15 +409,18 @@ export class DocumentService {
   private async generateCode({
     processItemId,
     typeItemProcessId,
+    processId,
   }: {
     processItemId?: string;
     typeItemProcessId?: string;
+    processId?: string;
   }): Promise<string> {
     const count = await this.prisma.document.count({
       where: {
         OR: [
           ...(processItemId ? [{ processItemId }] : []),
           ...(typeItemProcessId ? [{ typeItemProcessId }] : []),
+          ...(processId ? [{ processId }] : []),
         ],
       },
     });

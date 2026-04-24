@@ -92,7 +92,15 @@ function LayoutContent() {
               ))}
           </div>
         </header>
-        <main className="flex min-h-[calc(100svh-4rem)] flex-col bg-muted/20 p-4 md:p-6">
+        <main
+          className="flex min-h-[calc(100svh-4rem)] flex-col p-4 md:p-6"
+          style={{
+            backgroundImage: "url('/fondo.svg')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+          }}
+        >
           <Outlet />
         </main>
       </SidebarInset>

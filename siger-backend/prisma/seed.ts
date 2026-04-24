@@ -36,12 +36,12 @@ const PROCESSES = [
     name: 'Gestión del Talento Humano',
   },
   {
-    slug: 'gestion-de-compras-y-mantenimiento',
-    name: 'Gestión de Compras y Mantenimiento',
+    slug: 'gestion-de-compras',
+    name: 'Gestión de Compras',
   },
   {
-    slug: 'gestion-de-logistica-y-de-apoyo',
-    name: 'Gestión de Logística y de Apoyo',
+    slug: 'gestion-de-mantenimiento',
+    name: 'Gestión de Mantenimiento',
   },
 
   // Procesos de acceso rápido (navbar)
@@ -70,6 +70,11 @@ const GESTION_INTEGRAL_ITEMS = [
   { title: 'Alcance', slug: 'alcance' },
   { title: 'Políticas del SIG', slug: 'politicas-del-sig' },
 ];
+
+const PROCESSES_WITHOUT_DEFAULT_ITEMS = new Set([
+  'objetivos-del-sig',
+  'politicas-del-sig',
+]);
 
 async function ensureProcessItems(
   prisma: PrismaClient,
@@ -133,7 +138,9 @@ async function main() {
     const items =
       process.slug === 'gestion-integral'
         ? GESTION_INTEGRAL_ITEMS
-        : DEFAULT_PROCESS_ITEMS;
+        : PROCESSES_WITHOUT_DEFAULT_ITEMS.has(process.slug)
+          ? []
+          : DEFAULT_PROCESS_ITEMS;
 
     await ensureProcessItems(prisma, process.slug, items);
   }

@@ -41,8 +41,9 @@ model Process {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  editors ProcessEditor[]
-  items   ProcessItem[]
+  editors   ProcessEditor[]
+  items     ProcessItem[]
+  documents Document[]      @relation("processDocuments")
 
   @@map("processes")
 }
@@ -60,7 +61,7 @@ model ProcessItem {
 
   process           Process           @relation(fields: [processId], references: [id])
   documents         Document[]        @relation("ItemDocuments")
-  typeItemProcesses  TypeItemProcess[]
+  typeItemProcesses TypeItemProcess[]
 
   @@index([processId])
   @@map("process_items")
@@ -80,7 +81,6 @@ model TypeItemProcess {
   typeItems     Document[]  @relation("TypeItemProcessDocuments")
 
   @@index([processItemId])
-
   @@map("type_item_process")
 }
 
@@ -123,6 +123,8 @@ model Document {
   typeItemProcessId String?
   typeItemProcess   TypeItemProcess? @relation("TypeItemProcessDocuments", fields: [typeItemProcessId], references: [id])
 
+  processId String?
+  process   Process? @relation("processDocuments", fields: [processId], references: [id])
 
   history DocumentHistory[]
 

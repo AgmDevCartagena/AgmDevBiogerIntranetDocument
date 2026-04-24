@@ -39,7 +39,10 @@ export class ItemsService {
                         version: true,
                         publishedAt: true,
                         fileUrl: true,
-                        fileMimeType: true
+                        fileMimeType: true,
+                        fileName: true,
+                        fileSizeBytes: true,
+                        createdAt: true,
                     }
                 },
                 typeItemProcesses: {
@@ -56,7 +59,10 @@ export class ItemsService {
                                 version: true,
                                 publishedAt: true,
                                 fileUrl: true,
-                                fileMimeType: true
+                                fileMimeType: true,
+                                fileName: true,
+                                fileSizeBytes: true,
+                                createdAt: true,
                             }
                         }
                     }

@@ -17,17 +17,13 @@ import { cn } from '@/lib/utils';
 import { ProcessDocumentSearch } from '@/components/global-search';
 import {
   IconTarget,
-  IconFileDescription,
-  IconFiles,
-  IconList,
 } from '@tabler/icons-react';
-import { Item } from '@/models/Items';
 
 type Tab = string;
 
 const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sig', 'politicas-del-sig']);
 
-function DocumentViewer({ doc }: { doc: Document | null }) {
+export function DocumentViewer({ doc }: { doc: Document | null }) {
   if (!doc) {
     return (
       <div className="flex h-64 items-center justify-center text-muted-foreground">
@@ -165,7 +161,7 @@ function ProcessPage() {
     (d: any) => !specialIds.has(d.id),
   );
 
-  // For document-only processes (goals/policies) in public view: no sidebar, just the document
+  // For document-only processes (goals/policies) in public view: no sidebar, just the first document
   if (isDocumentOnly && !isAdmin) {
     return (
       <section className="mx-auto w-full max-w-7xl space-y-4">
@@ -179,7 +175,7 @@ function ProcessPage() {
 
         <Card>
           <CardContent className="pt-6">
-            <DocumentViewer doc={process?.objective ?? null} />
+            <DocumentViewer doc={process?.documents?.[0] ?? null} />
           </CardContent>
         </Card>
       </section>
@@ -190,7 +186,7 @@ function ProcessPage() {
     ? process.items.map((item: any) => ({
       key: item.slug,
       label: item.title,
-      icon: IconTarget, 
+      icon: IconTarget,
     }))
     : [];
 
@@ -236,6 +232,16 @@ function ProcessPage() {
             {process?.items?.some((i: any) => i.slug === activeTab) && (() => {
               const activeItem = process.items.find((i: any) => i.slug === activeTab);
               const docs = activeItem?.documents ?? [];
+
+              if (slug === 'gestion-integral' && docs.length > 0) {
+                const latestDoc = [...docs].sort(
+                  (a: any, b: any) =>
+                    new Date(b.createdAt).getTime() -
+                    new Date(a.createdAt).getTime(),
+                )[0];
+                return <DocumentViewer doc={latestDoc} />;
+              }
+
               const typologies = activeItem?.typeItemProcesses ?? [];
               const hasTypologies = typologies.length > 0;
               const hasDocs = docs.length > 0;
