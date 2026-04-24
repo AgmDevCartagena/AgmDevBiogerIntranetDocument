@@ -49,41 +49,6 @@ export class DocumentController {
     return this.documentService.findByCode(process.id, code);
   }
 
-  @Roles('ADMIN', 'EDITOR')
-  @Post('items/:slug/documents')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE } }))
-  async create(
-    @Param('slug') slug: string,
-    @Body() dto: CreateDocumentDto,
-    @UploadedFile() file: Express.Multer.File,
-    @CurrentUser() user: SafeUser,
-  ) {
-    const process = await this.resolveProcess(slug);
-    return this.documentService.create(process.id, user.id, dto.name, file);
-  }
-
-  @Roles('ADMIN', 'EDITOR')
-  @Patch('items/:slug/documents/:code')
-  @UseInterceptors(FileInterceptor('file'))
-  async update(
-    @Param('slug') slug: string,
-    @Param('code') code: string,
-    @Body() dto: UpdateDocumentDto,
-    @UploadedFile() file: Express.Multer.File | undefined,
-    @CurrentUser() user: SafeUser,
-  ) {
-    const process = await this.resolveProcess(slug);
-    return this.documentService.update(
-      process.id,
-      code,
-      user.id,
-      dto.name,
-      dto.code,
-      dto.version,
-      dto.publishedAt,
-      file,
-    );
-  }
 
   // --- Top-level /documents endpoints ---
 

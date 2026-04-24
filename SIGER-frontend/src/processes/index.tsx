@@ -671,18 +671,26 @@ function CreateForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [version, setVersion] = useState('1.0');
+  const [publishedAt, setPublishedAt] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!file || !name.trim()) return;
+    if (!file || !name.trim() || !code.trim() || !version.trim() || !publishedAt) return;
     setError(null);
     setSubmitting(true);
     try {
       const formData = new FormData();
       formData.append('name', name.trim());
+      formData.append('code', code.trim());
+      formData.append('version', version.trim());
+      formData.append('publishedAt', publishedAt);
       formData.append('file', file);
 
       // Use the specific endpoint based on whether it's for an item or a type
@@ -705,6 +713,28 @@ function CreateForm({
   return (
     <form onSubmit={handleSubmit}>
       <FieldGroup>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="create-code">Código</FieldLabel>
+            <Input
+              id="create-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="Ej: DOC-001"
+              required
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="create-version">Versión</FieldLabel>
+            <Input
+              id="create-version"
+              value={version}
+              onChange={(e) => setVersion(e.target.value)}
+              placeholder="Ej: 1.0"
+              required
+            />
+          </Field>
+        </div>
         <Field>
           <FieldLabel htmlFor="create-name">Nombre del documento</FieldLabel>
           <Input
@@ -712,6 +742,16 @@ function CreateForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ej: Procedimiento de control de documentos"
+            required
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="create-published-at">Fecha de publicación</FieldLabel>
+          <Input
+            id="create-published-at"
+            type="date"
+            value={publishedAt}
+            onChange={(e) => setPublishedAt(e.target.value)}
             required
           />
         </Field>

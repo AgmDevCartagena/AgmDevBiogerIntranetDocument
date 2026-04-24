@@ -7,8 +7,13 @@ export class CreateDocumentDto {
 
   @IsString()
   @IsOptional()
+  code?: string;
+
+  @IsString()
+  @IsOptional()
   version?: string;
 
+  @IsString()
   @IsOptional()
-  publishedAt?: Date;
+  publishedAt?: string;
 }

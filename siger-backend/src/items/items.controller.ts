@@ -7,6 +7,7 @@ import type { SafeUser } from 'src/auth/decorators/current-user.decorator';
 import { DocumentService } from 'src/document/document.service';
 import { Public } from 'src/auth/decorators/public.decorator';
 import { UpdateDocumentDto } from 'src/document/dto/update-document.dto';
+import { CreateDocumentDto } from 'src/document/dto/create-document.dto';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
@@ -61,7 +62,7 @@ export class ItemsController {
     }))
     async uploadDocuments(
         @Param('id') id: string,
-        @Body('name') name: string,
+        @Body() body: CreateDocumentDto,
         @UploadedFile() file: Express.Multer.File,
         @CurrentUser() user: SafeUser
     ) {
@@ -72,7 +73,10 @@ export class ItemsController {
         const doc = await this.itemsService.createDocument(
             item.id,
             user.id,
-            name || `${item.title}`,
+            body.name || `${item.title}`,
+            body.code || `doc-${Date.now()}`,
+            body.version || '1.0',
+            body.publishedAt || new Date().toISOString(),
             file,
         )
 

@@ -96,9 +96,12 @@ export class TypesService {
         typeId: string,
         userId: string,
         name: string,
+        code: string,
+        version: string,
+        publishedAt: string,
         file: Express.Multer.File,
     ) {
-        return this.documentService.createForType(typeId, userId, name, file);
+        return this.documentService.createForType(typeId, userId, name, code, version, publishedAt, file);
     }
 
     async updateDocument(

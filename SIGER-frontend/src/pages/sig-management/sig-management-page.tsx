@@ -57,6 +57,9 @@ export default function SigManagementPage() {
       const formData = new FormData();
       // Usamos el nombre del archivo como nombre del documento por defecto
       formData.append('name', file.name.split('.')[0]);
+      formData.append('code', `doc-${Date.now()}`);
+      formData.append('version', '1.0');
+      formData.append('publishedAt', new Date().toISOString());
       formData.append('file', file);
       
       // Endpoint específico para la sección (item)

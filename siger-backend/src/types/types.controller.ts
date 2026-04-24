@@ -60,6 +60,9 @@ export class TypesController {
             item.id,
             user.id,
             dto.name,
+            dto.code || 'doc-' + Date.now(),
+            dto.version || '1.0',
+            dto.publishedAt || new Date().toISOString(),
             file
         )
         return document

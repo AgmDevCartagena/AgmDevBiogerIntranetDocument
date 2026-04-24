@@ -162,6 +162,9 @@ export class DocumentService {
     processItemId: string,
     uploadedById: string,
     name: string,
+    code: string, 
+    version: string,
+    publishedAt: string,
     file: Express.Multer.File,
   ) {
     this.validateFile(file);
@@ -172,8 +175,6 @@ export class DocumentService {
     });
     if (!itemProcess) throw new NotFoundException('Elemento de proceso no encontrado');
 
-    const code = await this.generateCode({ processItemId });
-    const version = '1.0';
     const fileUrl = await this.saveFile({
       processName: itemProcess.title,
       documentName: name,
@@ -186,7 +187,7 @@ export class DocumentService {
         code,
         name,
         version,
-        publishedAt: new Date(),
+        publishedAt: new Date(publishedAt),
         fileUrl,
         fileName: file.originalname,
         fileMimeType: file.mimetype,
@@ -201,6 +202,9 @@ export class DocumentService {
     typeItemProcessId: string,
     uploadedById: string,
     name: string,
+    code: string, 
+    version: string,
+    publishedAt: string,
     file: Express.Multer.File,
   ) {
     this.validateFile(file);
@@ -211,8 +215,6 @@ export class DocumentService {
     });
     if (!typeProcess) throw new NotFoundException('Elemento de tipo no encontrado');
 
-    const code = await this.generateCode({ typeItemProcessId });
-    const version = '1.0';
     const fileUrl = await this.saveFile({
       processName: typeProcess.name,
       documentName: name,
@@ -225,7 +227,7 @@ export class DocumentService {
         code,
         name,
         version,
-        publishedAt: new Date(),
+        publishedAt: new Date(publishedAt),
         fileUrl,
         fileName: file.originalname,
         fileMimeType: file.mimetype,
