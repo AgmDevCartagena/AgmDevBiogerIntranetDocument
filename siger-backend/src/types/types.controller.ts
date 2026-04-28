@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, NotFoundException, Param, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, NotFoundException, Param, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { TypesService } from './types.service';
 import { DocumentService } from 'src/document/document.service';
 import { Roles } from 'src/auth/decorators/roles.decorator';
@@ -96,4 +96,18 @@ export class TypesController {
             file
         )
     }
+
+    @Roles('ADMIN', 'EDITOR')
+    @Patch(':id')
+    async update(id: string, name?: string) {
+        return this.typeService.update(id, name)
+    }
+
+    @Roles('ADMIN', 'EDITOR')
+    @Delete(':id')    
+    async softDelete(id: string) {
+        await this.typeService.softDelete(id);
+        return { message: 'Elemento eliminado' };
+    }
+
 }

@@ -4,7 +4,6 @@ import { Roles } from 'src/auth/decorators/roles.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import type { SafeUser } from 'src/auth/decorators/current-user.decorator';
-import { DocumentService } from 'src/document/document.service';
 import { Public } from 'src/auth/decorators/public.decorator';
 import { UpdateDocumentDto } from 'src/document/dto/update-document.dto';
 import { CreateDocumentDto } from 'src/document/dto/create-document.dto';
@@ -112,10 +111,21 @@ export class ItemsController {
         );
     }
 
+
+    
+
     @Roles('ADMIN', 'EDITOR')
-    @Delete(':slug')
-    async removeObjective(@Param('slug') slug: string) {
+    @Delete(':id')
+    async removeObjective(@Param('id') id: string) {
+        await this.itemsService.softDelete(id)
         return { message: 'Objetivo removido' };
+    }
+
+
+    @Roles('ADMIN', 'EDITOR')
+    @Patch(':id')
+    async update(id: string, title?: string, slug?: string) {
+        return this.itemsService.update(id, title, slug);
     }
 
     
