@@ -21,7 +21,7 @@ export function createColumns(onPreview: OnPreviewFn): ColumnDef<Document>[] {
       header: 'Fecha de Publicación',
       cell: ({ row }) => {
         const date = new Date(row.original.publishedAt);
-        return date.toLocaleDateString('es-CO');
+        return date.toLocaleDateString('es-CO',{ timeZone: 'UTC' });
       },
     },
     {
