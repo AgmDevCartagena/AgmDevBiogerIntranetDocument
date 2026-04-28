@@ -480,7 +480,7 @@ function DocumentList({
                 <TableCell>{doc.name}</TableCell>
                 <TableCell>{doc.version}</TableCell>
                 <TableCell>
-                  {new Date(doc.publishedAt).toLocaleDateString('es-CO')}
+                  {new Date(doc.publishedAt).toLocaleDateString('es-CO', { timeZone: 'UTC' })}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-0.5">
@@ -934,7 +934,7 @@ function HistoryList({ entries }: { entries: HistoryEntry[] }) {
             <TableCell className="font-mono text-xs">{entry.version}</TableCell>
             <TableCell className="text-sm">{entry.fileName}</TableCell>
             <TableCell>
-              {new Date(entry.changedAt).toLocaleDateString('es-CO')}
+              {new Date(entry.changedAt).toLocaleDateString('es-CO', { timeZone: 'UTC' })}
             </TableCell>
             <TableCell>
               {entry.changedBy.name ?? entry.changedBy.email}
