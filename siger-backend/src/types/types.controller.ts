@@ -99,13 +99,16 @@ export class TypesController {
 
     @Roles('ADMIN', 'EDITOR')
     @Patch(':id')
-    async update(id: string, name?: string) {
+    async update(
+        @Param('id') id: string,
+        @Body('name') name?: string
+    ) {
         return this.typeService.update(id, name)
     }
 
     @Roles('ADMIN', 'EDITOR')
     @Delete(':id')    
-    async softDelete(id: string) {
+    async softDelete(@Param('id') id: string) {
         await this.typeService.softDelete(id);
         return { message: 'Elemento eliminado' };
     }

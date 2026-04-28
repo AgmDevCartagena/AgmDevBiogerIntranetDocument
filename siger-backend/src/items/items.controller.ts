@@ -124,7 +124,11 @@ export class ItemsController {
 
     @Roles('ADMIN', 'EDITOR')
     @Patch(':id')
-    async update(id: string, title?: string, slug?: string) {
+    async update(
+        @Param('id') id: string,
+        @Body('title') title?: string,
+        @Body('slug') slug?: string
+    ) {
         return this.itemsService.update(id, title, slug);
     }
 
