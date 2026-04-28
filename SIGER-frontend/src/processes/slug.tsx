@@ -260,7 +260,7 @@ function ProcessPage() {
               return (
                 <div className="space-y-6">
                   {hasDocs && (
-                    docs.length === 1 && !hasTypologies ? (
+                    docs.length === 1 ? (
                       <>
                         <DocumentViewer doc={docs[0]} />
                       </>
