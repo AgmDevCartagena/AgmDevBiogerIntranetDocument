@@ -1,27 +1,17 @@
 import 'multer';
 import {
-  Body,
   Controller,
   Delete,
   Get,
   NotFoundException,
   Param,
-  Patch,
-  Post,
   Query,
   Res,
-  UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { Public } from 'src/auth/decorators/public.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import type { SafeUser } from 'src/auth/decorators/current-user.decorator';
 import { DocumentService } from './document.service';
-import { CreateDocumentDto } from './dto/create-document.dto';
-import { UpdateDocumentDto } from './dto/update-document.dto';
 import { PrismaService } from 'src/prisma.service';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
