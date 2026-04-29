@@ -88,7 +88,9 @@ type View =
   | { kind: 'edit'; process: ProcessSummary; doc: DocumentItem; item?: ProcessItemSummary; type?: TypeItemProcessSummary }
   | { kind: 'history'; process: ProcessSummary; doc: DocumentItem }
   | { kind: 'create-section'; process: ProcessSummary }
-  | { kind: 'create-typology'; process: ProcessSummary; item: ProcessItemSummary };
+  | { kind: 'create-typology'; process: ProcessSummary; item: ProcessItemSummary }
+  | { kind: 'edit-section'; process: ProcessSummary; item: ProcessItemSummary }
+  | { kind: 'edit-typology'; process: ProcessSummary; item: ProcessItemSummary; type: TypeItemProcessSummary };
 
 const DOCUMENT_ONLY_SLUGS = new Set([
   'objetivos-del-sig',
@@ -178,9 +180,13 @@ export default function AdminProcessesPage() {
             ? 'Nueva Sección'
             : view.kind === 'create-typology'
               ? 'Nueva Tipología'
-              : view.kind === 'edit'
-                ? `Editar: ${view.doc.code}`
-                : `Historial: ${view.doc.name}`;
+              : view.kind === 'edit-section'
+                ? `Editar Sección: ${view.item.title}`
+                : view.kind === 'edit-typology'
+                  ? `Editar Tipología: ${view.type.name}`
+                  : view.kind === 'edit'
+                    ? `Editar: ${view.doc.code}`
+                    : `Historial: ${view.doc.name}`;
 
   function renderContent() {
     if (listLoading || contentLoading) {
@@ -223,6 +229,7 @@ export default function AdminProcessesPage() {
                     process={view.process}
                     onViewChange={setView}
                     onHistory={goToHistory}
+                    onRefresh={() => goToDetail(view.process)}
                   />
                 ))}
               </div>
@@ -272,6 +279,22 @@ export default function AdminProcessesPage() {
         return (
           <CreateTypologyForm
             item={view.item}
+            onSuccess={() => goToDetail(view.process)}
+            onCancel={() => setView({ kind: 'detail', process: view.process })}
+          />
+        );
+      case 'edit-section':
+        return (
+          <EditSectionForm
+            item={view.item}
+            onSuccess={() => goToDetail(view.process)}
+            onCancel={() => setView({ kind: 'detail', process: view.process })}
+          />
+        );
+      case 'edit-typology':
+        return (
+          <EditTypologyForm
+            type={view.type}
             onSuccess={() => goToDetail(view.process)}
             onCancel={() => setView({ kind: 'detail', process: view.process })}
           />
@@ -443,10 +466,12 @@ function DocumentList({
   documents,
   onEdit,
   onHistory,
+  onDelete,
 }: {
   documents: DocumentItem[] | undefined;
   onEdit: (doc: DocumentItem) => void;
   onHistory: (doc: DocumentItem) => void;
+  onDelete: (doc: DocumentItem) => void;
 }) {
   const { previewDoc, openPreview, closePreview } = useDocumentPreview();
 
@@ -517,6 +542,15 @@ function DocumentList({
                       onClick={() => onHistory(doc)}
                     >
                       <IconHistory size={16} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      title="Eliminar documento"
+                      onClick={() => onDelete(doc)}
+                    >
+                      <IconTrash size={16} />
                     </Button>
                   </div>
                 </TableCell>
@@ -647,6 +681,125 @@ function CreateTypologyForm({
         <div className="flex gap-3 pt-2">
           <Button type="submit" disabled={submitting}>
             {submitting ? 'Creando...' : 'Crear tipología'}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancelar
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+function EditSectionForm({
+  item,
+  onSuccess,
+  onCancel,
+}: {
+  item: ProcessItemSummary;
+  onSuccess: () => void;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState(item.title);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const slug = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+      await apiFetch(`/items/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title.trim(), slug })
+      });
+      onSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al editar la sección');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="edit-section-title">Nombre de la sección</FieldLabel>
+          <Input
+            id="edit-section-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Ej: Manuales de usuario"
+            required
+          />
+        </Field>
+        {error && <FieldError>{error}</FieldError>}
+        <div className="flex gap-3 pt-2">
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Guardando...' : 'Guardar cambios'}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancelar
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+function EditTypologyForm({
+  type,
+  onSuccess,
+  onCancel,
+}: {
+  type: TypeItemProcessSummary;
+  onSuccess: () => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(type.name);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      await apiFetch(`/types/${type.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim() })
+      });
+      onSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al editar la tipología');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="edit-type-name">Nombre de la tipología</FieldLabel>
+          <Input
+            id="edit-type-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ej: Manuales, Formatos, etc."
+            required
+          />
+        </Field>
+        {error && <FieldError>{error}</FieldError>}
+        <div className="flex gap-3 pt-2">
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Guardando...' : 'Guardar cambios'}
           </Button>
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancelar
@@ -951,13 +1104,45 @@ function ProcessItemSection({
   process,
   onViewChange,
   onHistory,
+  onRefresh,
 }: {
   item: ProcessItemSummary;
   process: ProcessSummary;
   onViewChange: (view: View) => void;
   onHistory: (process: ProcessSummary, doc: DocumentItem) => void;
+  onRefresh: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+
+  async function handleDeleteSection() {
+    if (!window.confirm(`¿Estás seguro de eliminar la sección "${item.title}"?`)) return;
+    try {
+      await apiFetch(`/items/${item.id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Error al eliminar');
+    }
+  }
+
+  async function handleDeleteTypology(type: TypeItemProcessSummary) {
+    if (!window.confirm(`¿Estás seguro de eliminar la tipología "${type.name}"?`)) return;
+    try {
+      await apiFetch(`/types/${type.id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Error al eliminar');
+    }
+  }
+
+  async function handleDeleteDocument(doc: DocumentItem) {
+    if (!window.confirm(`¿Estás seguro de eliminar el documento "${doc.name}"?`)) return;
+    try {
+      await apiFetch(`/docs/documents/${doc.id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Error al eliminar documento');
+    }
+  }
 
   return (
     <div className="rounded-lg border bg-card shadow-sm overflow-hidden">
@@ -975,6 +1160,29 @@ function ProcessItemSection({
           />
         </button>
         <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewChange({ kind: 'edit-section', process, item });
+            }}
+            title="Editar sección"
+          >
+            <IconEdit size={16} />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDeleteSection();
+            }}
+            title="Eliminar sección"
+          >
+            <IconTrash size={16} />
+          </Button>
           <Button
             size="sm"
             variant="ghost"
@@ -1011,6 +1219,7 @@ function ProcessItemSection({
                 onViewChange({ kind: 'edit', process, doc, item })
               }
               onHistory={(doc) => onHistory(process, doc)}
+              onDelete={handleDeleteDocument}
             />
           </div>
 
@@ -1024,9 +1233,29 @@ function ProcessItemSection({
                 {item.typeItemProcesses.map((type) => (
                   <div key={type.id} className="space-y-2 border-l-2 pl-4">
                     <div className="flex items-center justify-between">
-                      <h6 className="text-sm font-semibold text-muted-foreground">
-                        {type.name}
-                      </h6>
+                      <div className="flex items-center gap-2">
+                        <h6 className="text-sm font-semibold text-muted-foreground">
+                          {type.name}
+                        </h6>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-6 w-6"
+                          onClick={() => onViewChange({ kind: 'edit-typology', process, item, type })}
+                          title="Editar tipología"
+                        >
+                          <IconEdit size={14} />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => handleDeleteTypology(type)}
+                          title="Eliminar tipología"
+                        >
+                          <IconTrash size={14} />
+                        </Button>
+                      </div>
                       <Button
                         size="xs"
                         variant="ghost"
@@ -1042,6 +1271,7 @@ function ProcessItemSection({
                         onViewChange({ kind: 'edit', process, doc, type })
                       }
                       onHistory={(doc) => onHistory(process, doc)}
+                      onDelete={handleDeleteDocument}
                     />
                   </div>
                 ))}
