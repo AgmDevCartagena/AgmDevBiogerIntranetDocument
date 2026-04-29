@@ -16,6 +16,7 @@ import {
   IconPhoto,
   IconTrash,
   IconLoader2,
+  IconEdit,
 } from '@tabler/icons-react';
 import {
   Sidebar,
@@ -100,6 +101,17 @@ export default function AdminLayout() {
   const [newSectionTitle, setNewSectionTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Estado para edición y eliminación de sección
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editSectionId, setEditSectionId] = useState<string | null>(null);
+  const [editSectionTitle, setEditSectionTitle] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
+
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [deleteSectionId, setDeleteSectionId] = useState<string | null>(null);
+  const [deleteSectionName, setDeleteSectionName] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const loadSections = () => {
     apiFetch<any>('/processes/gestion-integral')
       .then((data) => {
@@ -107,6 +119,8 @@ export default function AdminLayout() {
           setProcessId(data.id);
           if (data.items) {
             const items = data.items.map((item: any) => ({
+              id: item.id,
+              slug: item.slug,
               label: item.title,
               path: `/admin/sig-management/${item.slug}`,
               icon: IconFileCertificate,
@@ -146,6 +160,62 @@ export default function AdminLayout() {
       alert('Error al crear la sección');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const openEditSectionModal = (child: any) => {
+    setEditSectionId(child.id);
+    setEditSectionTitle(child.label);
+    setIsEditOpen(true);
+  };
+
+  const handleEditSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editSectionId || !editSectionTitle) return;
+
+    setIsEditing(true);
+    try {
+      const slug = editSectionTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+      await apiFetch(`/items/${editSectionId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editSectionTitle,
+          slug,
+        }),
+      });
+      setIsEditOpen(false);
+      loadSections();
+    } catch (err) {
+      alert('Error al editar la sección');
+    } finally {
+      setIsEditing(false);
+    }
+  };
+
+  const openDeleteSectionModal = (child: any) => {
+    setDeleteSectionId(child.id);
+    setDeleteSectionName(child.label);
+    setIsDeleteOpen(true);
+  };
+
+  const handleDeleteSection = async () => {
+    if (!deleteSectionId) return;
+
+    setIsDeleting(true);
+    try {
+      await apiFetch(`/items/${deleteSectionId}`, {
+        method: 'DELETE',
+      });
+      setIsDeleteOpen(false);
+      loadSections();
+      if (location.pathname.includes(deleteSectionId)) {
+        navigate('/admin/processes');
+      }
+    } catch (err) {
+      alert('Error al eliminar la sección');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -228,10 +298,26 @@ export default function AdminLayout() {
 
                     {dropdownOpen && dropdownChildren.length > 0 &&
                       dropdownChildren.map((child) => (
-                        <SidebarMenuItem key={child.path} className="ml-4">
+                        <SidebarMenuItem key={child.path} className="ml-4 relative group/item">
                           <SidebarMenuButton asChild isActive={isDropdownItemActive(child.path)} tooltip={child.label}>
-                            <Link to={child.path}> <child.icon size={18} /> <span>{child.label}</span> </Link>
+                            <Link to={child.path} className="pr-12 truncate block"> <child.icon size={18} className="shrink-0" /> <span className="truncate">{child.label}</span> </Link>
                           </SidebarMenuButton>
+                          <div className="absolute right-2 top-0 flex h-full items-center gap-1 opacity-0 group-hover/item:opacity-100 transition-opacity">
+                            <button
+                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); openEditSectionModal(child); }}
+                              className="text-muted-foreground hover:text-primary p-1 rounded hover:bg-muted"
+                              title="Editar"
+                            >
+                              <IconEdit size={14} />
+                            </button>
+                            <button
+                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); openDeleteSectionModal(child); }}
+                              className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-muted"
+                              title="Eliminar"
+                            >
+                              <IconTrash size={14} />
+                            </button>
+                          </div>
                         </SidebarMenuItem>
                       ))}
                   </SidebarMenuItem>
@@ -297,6 +383,62 @@ export default function AdminLayout() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal para editar sección */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Sección</DialogTitle>
+            <DialogDescription>
+              Modifica el nombre de la sección actual.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditSection}>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="edit-name">Nombre de la sección</Label>
+                <Input
+                  id="edit-name"
+                  value={editSectionTitle}
+                  onChange={(e) => setEditSectionTitle(e.target.value)}
+                  placeholder="Ej: Mapas de procesos"
+                  autoFocus
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={isEditing || !editSectionTitle}>
+                {isEditing ? 'Guardando...' : 'Guardar Cambios'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal para eliminar sección */}
+      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Eliminar Sección</DialogTitle>
+            <DialogDescription>
+              ¿Estás seguro de que deseas eliminar la sección <span className="font-semibold text-foreground">{deleteSectionName}</span>?
+              <br className="my-2" />
+              Esta acción no se puede deshacer. Todo el contenido asociado a esta sección se perderá.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button type="button" variant="outline" onClick={() => setIsDeleteOpen(false)} disabled={isDeleting}>
+              Cancelar
+            </Button>
+            <Button type="button" variant="destructive" onClick={handleDeleteSection} disabled={isDeleting}>
+              {isDeleting ? 'Eliminando...' : 'Eliminar Sección'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </TooltipProvider>
