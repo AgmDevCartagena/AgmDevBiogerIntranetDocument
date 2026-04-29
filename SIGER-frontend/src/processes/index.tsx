@@ -22,6 +22,14 @@ import {
   FieldError,
 } from '@/components/ui/field';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   IconArrowLeft,
   IconChevronRight,
   IconPlus,
@@ -327,107 +335,6 @@ export default function AdminProcessesPage() {
         <CardContent>{renderContent()}</CardContent>
       </Card>
     </section>
-  );
-}
-
-
-
-function SpecialDocUpload({
-  label,
-  description,
-  document,
-  endpoint,
-  onRefresh,
-}: {
-  label: string;
-  description: string;
-  document: DocumentItem | null;
-  endpoint: string;
-  onRefresh: () => void;
-}) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setError(null);
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      await apiFetch(endpoint, { method: 'POST', body: formData });
-      onRefresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al subir archivo');
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleRemove() {
-    setError(null);
-    try {
-      await apiFetch(endpoint, { method: 'DELETE' });
-      onRefresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al remover');
-    }
-  }
-
-  return (
-    <div className="rounded-lg border p-4 space-y-3">
-      <div>
-        <h4 className="text-sm font-semibold">{label}</h4>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </div>
-      {document ? (
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <IconFile size={18} className="shrink-0 text-muted-foreground" />
-            <span className="truncate text-sm">{document.fileName}</span>
-            <Badge variant="secondary" className="shrink-0">
-              v{document.version}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <Button variant="ghost" size="icon" title="Descargar" asChild>
-              <a
-                href={apiUrl(
-                  `/documents/${document.id}/download?disposition=attachment`,
-                )}
-                download
-              >
-                <IconDownload size={16} />
-              </a>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Remover"
-              onClick={handleRemove}
-            >
-              <IconTrash size={16} />
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground transition-colors hover:bg-muted">
-            <IconUpload size={18} />
-            {uploading ? 'Subiendo...' : 'Seleccionar archivo'}
-            <input
-              type="file"
-              accept="application/pdf,image/*"
-              className="hidden"
-              onChange={handleUpload}
-              disabled={uploading}
-            />
-          </label>
-        </div>
-      )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
-    </div>
   );
 }
 
@@ -1113,36 +1020,42 @@ function ProcessItemSection({
   onRefresh: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [deleteDialog, setDeleteDialog] = useState<{
+    show: boolean;
+    type: 'section' | 'typology' | 'document' | null;
+    target: any;
+    isDeleting: boolean;
+  }>({
+    show: false,
+    type: null,
+    target: null,
+    isDeleting: false,
+  });
 
-  async function handleDeleteSection() {
-    if (!window.confirm(`¿Estás seguro de eliminar la sección "${item.title}"?`)) return;
+  const handleDelete = async () => {
+    const { type, target } = deleteDialog;
+    if (!type || !target) return;
+    
+    setDeleteDialog(prev => ({ ...prev, isDeleting: true }));
     try {
-      await apiFetch(`/items/${item.id}`, { method: 'DELETE' });
+      if (type === 'section') {
+        await apiFetch(`/items/${target.id}`, { method: 'DELETE' });
+      } else if (type === 'typology') {
+        await apiFetch(`/types/${target.id}`, { method: 'DELETE' });
+      } else if (type === 'document') {
+        await apiFetch(`/docs/documents/${target.id}`, { method: 'DELETE' });
+      }
+      setDeleteDialog({ show: false, type: null, target: null, isDeleting: false });
       onRefresh();
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Error al eliminar');
+      setDeleteDialog(prev => ({ ...prev, isDeleting: false }));
     }
-  }
+  };
 
-  async function handleDeleteTypology(type: TypeItemProcessSummary) {
-    if (!window.confirm(`¿Estás seguro de eliminar la tipología "${type.name}"?`)) return;
-    try {
-      await apiFetch(`/types/${type.id}`, { method: 'DELETE' });
-      onRefresh();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : 'Error al eliminar');
-    }
-  }
-
-  async function handleDeleteDocument(doc: DocumentItem) {
-    if (!window.confirm(`¿Estás seguro de eliminar el documento "${doc.name}"?`)) return;
-    try {
-      await apiFetch(`/docs/documents/${doc.id}`, { method: 'DELETE' });
-      onRefresh();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : 'Error al eliminar documento');
-    }
-  }
+  const confirmDelete = (type: 'section' | 'typology' | 'document', target: any) => {
+    setDeleteDialog({ show: true, type, target, isDeleting: false });
+  };
 
   return (
     <div className="rounded-lg border bg-card shadow-sm overflow-hidden">
@@ -1177,7 +1090,7 @@ function ProcessItemSection({
             className="text-destructive hover:text-destructive hover:bg-destructive/10"
             onClick={(e) => {
               e.stopPropagation();
-              handleDeleteSection();
+              confirmDelete('section', item);
             }}
             title="Eliminar sección"
           >
@@ -1219,7 +1132,7 @@ function ProcessItemSection({
                 onViewChange({ kind: 'edit', process, doc, item })
               }
               onHistory={(doc) => onHistory(process, doc)}
-              onDelete={handleDeleteDocument}
+              onDelete={(doc) => confirmDelete('document', doc)}
             />
           </div>
 
@@ -1250,7 +1163,7 @@ function ProcessItemSection({
                           size="icon"
                           variant="ghost"
                           className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={() => handleDeleteTypology(type)}
+                          onClick={() => confirmDelete('typology', type)}
                           title="Eliminar tipología"
                         >
                           <IconTrash size={14} />
@@ -1271,7 +1184,7 @@ function ProcessItemSection({
                         onViewChange({ kind: 'edit', process, doc, type })
                       }
                       onHistory={(doc) => onHistory(process, doc)}
-                      onDelete={handleDeleteDocument}
+                      onDelete={(doc) => confirmDelete('document', doc)}
                     />
                   </div>
                 ))}
@@ -1280,6 +1193,34 @@ function ProcessItemSection({
           )}
         </div>
       )}
+
+      <Dialog open={deleteDialog.show} onOpenChange={(open) => !open && setDeleteDialog(prev => ({ ...prev, show: false }))}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Confirmar eliminación</DialogTitle>
+            <DialogDescription>
+              ¿Estás seguro de eliminar el elemento seleccionado?
+              Esta acción no se puede deshacer y puede afectar procesos relacionados.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialog(prev => ({ ...prev, show: false }))}
+              disabled={deleteDialog.isDeleting}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={deleteDialog.isDeleting}
+            >
+              {deleteDialog.isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
