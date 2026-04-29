@@ -103,7 +103,7 @@ const doc = process?.documents?.[0] ?? null;
 
   if (loading) {
     return (
-      <section className="mx-auto w-full max-w-7xl space-y-4">
+      <section className="mx-auto w-full max-w-5xl space-y-2">
         <Card className="border-border/70 bg-card">
           <CardHeader>
             <Skeleton className="h-9 w-64" />
@@ -120,7 +120,7 @@ const doc = process?.documents?.[0] ?? null;
 
   if (error) {
     return (
-      <section className="mx-auto w-full max-w-7xl">
+      <section className="mx-auto w-full max-w-5xl">
         <Card>
           <CardContent>
             <p className="py-8 text-center text-destructive">{error}</p>
@@ -133,7 +133,7 @@ const doc = process?.documents?.[0] ?? null;
   //const doc = process?.objective ?? null;
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-4">
+    <section className="mx-auto w-full max-w-5xl space-y-2">
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <CardTitle className="text-2xl md:text-3xl">

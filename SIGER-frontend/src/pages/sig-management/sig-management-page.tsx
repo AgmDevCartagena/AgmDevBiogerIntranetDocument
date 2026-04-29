@@ -107,7 +107,7 @@ export default function SigManagementPage() {
 
   if (loading) {
     return (
-      <section className="mx-auto w-full max-w-7xl space-y-4">
+      <section className="mx-auto w-full max-w-5xl space-y-2">
         <Card className="border-border/70 bg-card">
           <CardHeader>
             <Skeleton className="h-9 w-64" />
@@ -124,7 +124,7 @@ export default function SigManagementPage() {
 
   if (error || !section) {
     return (
-      <section className="mx-auto w-full max-w-7xl">
+      <section className="mx-auto w-full max-w-5xl space-y-2">
         <Card>
           <CardContent>
             <p className="py-8 text-center text-destructive">{error || 'Sección no encontrada'}</p>
@@ -135,7 +135,7 @@ export default function SigManagementPage() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-4">
+    <section className="mx-auto w-full max-w-5xl space-y-2">
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <div className="flex items-center justify-between gap-4">
