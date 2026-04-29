@@ -87,6 +87,11 @@ export const router = createBrowserRouter([
           },
 
           {
+            path: 'images',
+            Component: lazy(() => import('./admin/images-page')),
+          },
+
+          {
             path: 'document/:slug',
             Component: lazy(() => import('./admin/document-upload-page')),
           },

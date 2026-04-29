@@ -45,3 +45,4 @@ storage/
 
 # Keep nested git backups out of the monorepo index
 .git-nested-backup/
+SIGER.code-workspace

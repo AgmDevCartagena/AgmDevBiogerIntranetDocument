@@ -74,9 +74,9 @@ const navItems = [
   },
   {
     label: 'Carrusel de Imágenes',
+    path: '/admin/images',
     icon: IconPhoto,
     requiredRole: 'EDITOR' as const,
-    isAction: true,
   },
   {
     label: 'Gestión de procesos',
@@ -100,15 +100,6 @@ export default function AdminLayout() {
   const [newSectionTitle, setNewSectionTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Estado para el modal de carga de imágenes de carrusel
-  const [isImageUploadOpen, setIsImageUploadOpen] = useState(false);
-  const [allProcesses, setAllProcesses] = useState<any[]>([]);
-  const [selectedProcessSlug, setSelectedProcessSlug] = useState('');
-  const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [currentProcessImages, setCurrentProcessImages] = useState<any[]>([]);
-  const [isLoadingImages, setIsLoadingImages] = useState(false);
-
   const loadSections = () => {
     apiFetch<any>('/processes/gestion-integral')
       .then((data) => {
@@ -128,32 +119,9 @@ export default function AdminLayout() {
       .catch((err) => console.error('Error cargando secciones SIG:', err));
   };
 
-  const loadProcesses = () => {
-    apiFetch<any[]>('/processes')
-      .then(setAllProcesses)
-      .catch((err) => console.error('Error cargando procesos:', err));
-  };
-
-  const loadCurrentProcessImages = (slug: string) => {
-    if (!slug) {
-      setCurrentProcessImages([]);
-      return;
-    }
-    setIsLoadingImages(true);
-    apiFetch<any[]>(`/images/processes/${slug}`)
-      .then(setCurrentProcessImages)
-      .catch((err) => console.error('Error cargando imágenes del proceso:', err))
-      .finally(() => setIsLoadingImages(false));
-  };
-
   useEffect(() => {
     loadSections();
-    loadProcesses();
   }, []);
-
-  useEffect(() => {
-    loadCurrentProcessImages(selectedProcessSlug);
-  }, [selectedProcessSlug]);
 
   const handleCreateSection = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,46 +146,6 @@ export default function AdminLayout() {
       alert('Error al crear la sección');
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleUploadImage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedProcessSlug || !selectedImage) {
-      alert('Por favor selecciona un proceso y una imagen');
-      return;
-    }
-
-    setIsUploadingImage(true);
-    try {
-      const formData = new FormData();
-      formData.append('file', selectedImage);
-      
-      await apiFetch(`/images/processes/${selectedProcessSlug}`, {
-        method: 'POST',
-        body: formData,
-      });
-      
-      setSelectedImage(null);
-      const fileInput = document.getElementById('image') as HTMLInputElement;
-      if (fileInput) fileInput.value = '';
-      
-      loadCurrentProcessImages(selectedProcessSlug);
-    } catch (err: any) {
-      alert(`Error al subir la imagen: ${err.message}`);
-    } finally {
-      setIsUploadingImage(false);
-    }
-  };
-
-  const handleDeleteImage = async (imageId: string) => {
-    if (!confirm('¿Estás seguro de que deseas eliminar esta imagen del carrusel?')) return;
-    
-    try {
-      await apiFetch(`/images/${imageId}`, { method: 'DELETE' });
-      loadCurrentProcessImages(selectedProcessSlug);
-    } catch (err: any) {
-      alert(`Error al eliminar la imagen: ${err.message}`);
     }
   };
 
@@ -270,19 +198,9 @@ export default function AdminLayout() {
                 <SidebarMenu>
                   {regularItems.map((item) => (
                     <SidebarMenuItem key={item.label}>
-                      {(item as any).isAction ? (
-                        <SidebarMenuButton 
-                          tooltip={item.label}
-                          onClick={() => setIsImageUploadOpen(true)}
-                          className="cursor-pointer"
-                        >
-                          <item.icon /> <span>{item.label}</span>
-                        </SidebarMenuButton>
-                      ) : (
-                        <SidebarMenuButton asChild isActive={isItemActive(item.path)} tooltip={item.label}>
-                          <Link to={item.path!}> <item.icon /> <span>{item.label}</span> </Link>
-                        </SidebarMenuButton>
-                      )}
+                      <SidebarMenuButton asChild isActive={isItemActive(item.path)} tooltip={item.label}>
+                        <Link to={item.path!}> <item.icon /> <span>{item.label}</span> </Link>
+                      </SidebarMenuButton>
                     </SidebarMenuItem>
                   ))}
 
@@ -379,103 +297,6 @@ export default function AdminLayout() {
               </Button>
             </DialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal para cargar imágenes de carrusel */}
-      <Dialog open={isImageUploadOpen} onOpenChange={setIsImageUploadOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Gestionar Carrusel de Imágenes</DialogTitle>
-            <DialogDescription>
-              Selecciona un proceso para ver sus imágenes actuales o añadir una nueva.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="grid gap-6 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="process">Proceso</Label>
-              <select
-                id="process"
-                value={selectedProcessSlug}
-                onChange={(e) => setSelectedProcessSlug(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                required
-              >
-                <option value="">Selecciona un proceso</option>
-                {allProcesses.map((p) => (
-                  <option key={p.id} value={p.slug}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedProcessSlug && (
-              <div className="space-y-4">
-                <Label>Imágenes actuales</Label>
-                {isLoadingImages ? (
-                  <div className="flex justify-center py-8">
-                    <IconLoader2 className="animate-spin text-muted-foreground" size={32} />
-                  </div>
-                ) : currentProcessImages.length > 0 ? (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-h-[300px] overflow-y-auto p-1">
-                    {currentProcessImages.map((img) => (
-                      <div key={img.id} className="group relative aspect-video overflow-hidden rounded-md border bg-muted">
-                        <img 
-                          src={apiUrl(`/images/${img.id}/view`)} 
-                          alt={img.fileName}
-                          className="h-full w-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 flex items-center justify-center">
-                          <Button 
-                            variant="destructive" 
-                            size="icon" 
-                            className="h-8 w-8"
-                            onClick={() => handleDeleteImage(img.id)}
-                          >
-                            <IconTrash size={16} />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-sm text-muted-foreground border border-dashed rounded-md">
-                    No hay imágenes subidas para este proceso.
-                  </div>
-                )}
-
-                <div className="pt-4 border-t">
-                  <form onSubmit={handleUploadImage} className="grid gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="image">Añadir nueva imagen</Label>
-                      <div className="flex gap-2">
-                        <Input
-                          id="image"
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => setSelectedImage(e.target.files?.[0] || null)}
-                          required
-                          className="flex-1"
-                        />
-                        <Button type="submit" disabled={isUploadingImage || !selectedImage}>
-                          {isUploadingImage ? <IconLoader2 className="animate-spin" size={18} /> : <IconPlus size={18} />}
-                          <span className="ml-2">Subir</span>
-                        </Button>
-                      </div>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
-          </div>
-          
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setIsImageUploadOpen(false)}>
-              Cerrar
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </TooltipProvider>
