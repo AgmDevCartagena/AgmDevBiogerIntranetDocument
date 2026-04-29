@@ -58,6 +58,14 @@ export default function DocumentUploadPage() {
     setUploadError(null);
     setUploading(true);
     try {
+      if (process?.documents && process.documents.length > 0) {
+        await Promise.all(
+          process.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' }).catch(() => {})
+          )
+        );
+      }
+
       const formData = new FormData();
       formData.append('file', file);
       await apiFetch(`/processes/${slug}/documents`, {
@@ -77,7 +85,14 @@ const doc = process?.documents?.[0] ?? null;
   async function handleRemove() {
     setUploadError(null);
     try {
-      await apiFetch(`/docs/documents/${doc.id}`, { method: 'DELETE' });
+      // Eliminar todos los documentos asociados para limpiar por completo el historial
+      if (process?.documents && process.documents.length > 0) {
+        await Promise.all(
+          process.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' })
+          )
+        );
+      }
       loadProcess();
     } catch (err) {
       setUploadError(

@@ -54,6 +54,14 @@ export default function SigManagementPage() {
     setUploadError(null);
     setUploading(true);
     try {
+      if (section.documents && section.documents.length > 0) {
+        await Promise.all(
+          section.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' }).catch(() => {})
+          )
+        );
+      }
+
       const formData = new FormData();
       // Usamos el nombre del archivo como nombre del documento por defecto
       formData.append('name', file.name.split('.')[0]);
@@ -78,11 +86,17 @@ export default function SigManagementPage() {
   }
 
   async function handleRemove() {
-    if (!doc) return;
+    if (!doc || !section) return;
     setUploadError(null);
     try {
-      // Endpoint específico para borrar documentos
-      await apiFetch(`/docs/documents/${doc.id}`, { method: 'DELETE' });
+      // Eliminar todos los documentos asociados a la sección para limpiar por completo
+      if (section.documents && section.documents.length > 0) {
+        await Promise.all(
+          section.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' })
+          )
+        );
+      }
       loadProcess();
     } catch (err) {
       setUploadError(
