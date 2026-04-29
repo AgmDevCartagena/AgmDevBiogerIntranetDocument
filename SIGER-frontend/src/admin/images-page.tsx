@@ -163,7 +163,7 @@ export default function AdminImagesPage() {
                         />
                         <Button type="submit" disabled={isUploadingImage || !selectedImage} className="sm:w-32">
                           {isUploadingImage ? <IconLoader2 className="animate-spin" size={18} /> : <IconPlus size={18} />}
-                          <span className="ml-2">Subir imagen</span>
+                          <span className="ml">Subir imagen</span>
                         </Button>
                       </div>
                     </div>
