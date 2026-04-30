@@ -16,8 +16,12 @@ import { useParams, useLocation } from 'react-router';
 import { cn } from '@/lib/utils';
 import { ProcessDocumentSearch } from '@/components/global-search';
 import { ImageCarousel } from '@/components/image-carousel';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import {
   IconTarget,
+  IconSearch,
+  IconFilter
 } from '@tabler/icons-react';
 
 type Tab = string;
@@ -73,6 +77,58 @@ function ImageViewer({ src, alt }: { src: string; alt: string }) {
   );
 }
 
+function SearchDocuments({ 
+  onSearch, 
+  disabled 
+}: { 
+  onSearch: (query: string) => void;
+  disabled?: boolean;
+}) {
+  const [query, setQuery] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      onSearch(query);
+    }
+  };
+
+  const handleClear = () => {
+    setQuery("");
+    onSearch(""); 
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 items-center w-full md:w-auto">
+      <div className="relative w-full md:w-[250px] lg:w-[300px]">
+        <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+          <IconSearch className="h-4 w-4 text-muted-foreground" />
+        </div>
+        <Input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          disabled={disabled}
+          placeholder="Buscar documentos..."
+          className="w-full pl-9 pr-8 h-9 border-muted shadow-sm"
+        />
+        {query && (
+          <button 
+            type="button" 
+            onClick={handleClear}
+            className="absolute inset-y-0 right-3 flex items-center text-muted-foreground hover:text-foreground text-sm font-bold"
+          >
+            &times;
+          </button>
+        )}
+      </div>
+      <div className="flex gap-2 w-full sm:w-auto shrink-0">
+        <Button type="submit" disabled={disabled || !query.trim()} className="shrink-0 h-9">Buscar</Button>
+      </div>
+    </form>
+  );
+}
+
 function ProcessPage() {
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
@@ -82,9 +138,35 @@ function ProcessPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('objective');
+  
+  // Search states
+  const [searchResults, setSearchResults] = useState<Document[] | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
 
   const isDocumentOnly = DOCUMENT_ONLY_SLUGS.has(slug ?? '');
   const isAdmin = location.pathname.startsWith('/admin');
+
+  const handleSearch = async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults(null);
+      if (activeTab === 'search-results') {
+        setActiveTab(process?.items?.[0]?.slug || 'objective');
+      }
+      return;
+    }
+    
+    setIsSearching(true);
+    try {
+      const processIdQuery = process?.id ? `&processId=${process.id}` : '';
+      const results = await apiFetch<Document[]>(`/docs/documents/search?q=${encodeURIComponent(query)}${processIdQuery}`);
+      setSearchResults(results);
+      setActiveTab('search-results');
+    } catch (err) {
+      console.error('Error searching documents:', err);
+    } finally {
+      setIsSearching(false);
+    }
+  };
 
   useEffect(() => {
     if (!slug) return;
@@ -102,7 +184,7 @@ function ProcessPage() {
             items: itemsData
           });
           setImages(imagesData || []);
-          
+
           if (itemsData && itemsData.length > 0) {
             setActiveTab(itemsData[0].slug);
           }
@@ -171,16 +253,32 @@ function ProcessPage() {
     return (
       <section className="mx-auto w-full max-w-7xl space-y-4">
         <Card className="border-border/70 bg-card">
-          <CardHeader>
+          <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <CardTitle className="text-2xl md:text-3xl">
               {process?.name}
             </CardTitle>
+            <SearchDocuments onSearch={handleSearch} disabled={isSearching} />
           </CardHeader>
         </Card>
 
         <Card>
           <CardContent className="pt-6">
-            <DocumentViewer doc={process?.documents?.[0] ?? null} />
+            {activeTab === 'search-results' ? (
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">
+                  Resultados de búsqueda ({searchResults?.length || 0})
+                </h3>
+                {searchResults && searchResults.length > 0 ? (
+                  <DocumentsTable data={searchResults} />
+                ) : (
+                  <div className="py-8 text-center text-muted-foreground">
+                    No se encontraron documentos
+                  </div>
+                )}
+              </div>
+            ) : (
+              <DocumentViewer doc={process?.documents?.[0] ?? null} />
+            )}
           </CardContent>
         </Card>
 
@@ -200,10 +298,11 @@ function ProcessPage() {
   return (
     <section className="mx-auto w-full max-w-7xl space-y-4">
       <Card className="border-border/70 bg-card">
-        <CardHeader>
+        <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <CardTitle className="text-2xl md:text-3xl">
             {process?.name}
           </CardTitle>
+          <SearchDocuments onSearch={handleSearch} disabled={isSearching} />
         </CardHeader>
       </Card>
 
@@ -231,10 +330,34 @@ function ProcessPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {visibleTabs.find((t: any) => t.key === activeTab)?.label}
+              {activeTab === 'search-results' 
+                ? 'Resultados Búsqueda' 
+                : visibleTabs.find((t: any) => t.key === activeTab)?.label}
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {activeTab === 'search-results' && (
+              <div className="space-y-4">
+                {isSearching ? (
+                  <div className="py-8 text-center text-muted-foreground flex flex-col items-center justify-center gap-2">
+                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    Buscando...
+                  </div>
+                ) : (
+                  <>
+                    <h3 className="text-lg font-medium">Documentos encontrados ({searchResults?.length || 0})</h3>
+                    {searchResults && searchResults.length > 0 ? (
+                      <DocumentsTable data={searchResults} />
+                    ) : (
+                      <div className="py-8 text-center text-muted-foreground">
+                        No se encontraron documentos que coincidan con la búsqueda.
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
             {/* Si es un tab dinamico proveniente de items */}
             {process?.items?.some((i: any) => i.slug === activeTab) && (() => {
               const activeItem = process.items.find((i: any) => i.slug === activeTab);

@@ -8,6 +8,7 @@ import { PrismaService } from 'src/prisma.service';
 import { randomUUID } from 'crypto';
 import { extname } from 'path';
 import { StorageService } from './storage/storage.service';
+import { QueryMode } from 'generated/prisma/internal/prismaNamespace';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 const ALLOWED_MIME_TYPES = [
@@ -162,7 +163,7 @@ export class DocumentService {
     processItemId: string,
     uploadedById: string,
     name: string,
-    code: string, 
+    code: string,
     version: string,
     publishedAt: string,
     file: Express.Multer.File,
@@ -202,7 +203,7 @@ export class DocumentService {
     typeItemProcessId: string,
     uploadedById: string,
     name: string,
-    code: string, 
+    code: string,
     version: string,
     publishedAt: string,
     file: Express.Multer.File,
@@ -356,25 +357,41 @@ export class DocumentService {
     });
   }
 
-  async search(query?: string, itemProcessId?: string) {
+  async search(query?: string, processId?: string) {
     return this.prisma.document.findMany({
       where: {
         isActive: true,
         deletedAt: null,
-        ...(itemProcessId ? { processItemId: itemProcessId } : {}),
-        ...(query
-          ? {
+        AND: [
+          ...(processId ? [{
             OR: [
-              { name: { contains: query, mode: 'insensitive' } },
-              { code: { contains: query, mode: 'insensitive' } },
+              { processId: processId },
+              { processItem: { processId: processId } },
+              { typeItemProcess: { processItem: { processId: processId } } }
+            ]
+          }] : []),
+          ...(query ? [{
+            OR: [
+              { name: { contains: query, mode: 'insensitive' as QueryMode } },
+              { code: { contains: query, mode: 'insensitive' as QueryMode } },
               {
                 processItem: {
-                  title: { contains: query, mode: 'insensitive' },
+                  title: { contains: query, mode: 'insensitive' as QueryMode },
+                },
+              },
+              {
+                process: {
+                  name: { contains: query, mode: 'insensitive' as QueryMode },
+                },
+              },
+              {
+                typeItemProcess: {
+                  name: { contains: query, mode: 'insensitive' as QueryMode },
                 },
               },
             ],
-          }
-          : {}),
+          }] : [])
+        ]
       },
       select: {
         id: true,
@@ -385,7 +402,9 @@ export class DocumentService {
         fileName: true,
         fileMimeType: true,
         fileSizeBytes: true,
-        processItem: { select: { title: true, slug: true } },
+        isActive: true,
+        deletedAt: true,
+        //processItem: { select: { title: true, slug: true } },
       },
       orderBy: { name: 'asc' },
     });
