@@ -23,10 +23,14 @@ const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
 const ALLOWED_SPECIAL_MIMES = [
   'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'image/png',
   'image/jpeg',
-  'image/webp',
   'image/svg+xml',
+  'image/webp',
 ];
 
 function validateSpecialFile(file: Express.Multer.File) {

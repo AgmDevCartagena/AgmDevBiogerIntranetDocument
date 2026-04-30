@@ -81,7 +81,7 @@ export function useAuthProvider(): AuthState {
         localStorage.removeItem('accessToken');
         setUser(null);
       });
-    }, 60_000);
+    }, 600_000);
     return () => clearInterval(interval);
   }, [user]);
 
