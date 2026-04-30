@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch, apiUrl } from '@/lib/api';
+import { DocumentViewer } from '@/processes/slug';
 import {
   IconUpload,
   IconDownload,
@@ -12,64 +13,10 @@ import {
   IconFile,
 } from '@tabler/icons-react';
 
-type ProcessData = {
-  name: string;
-  slug: string;
-  objective: {
-    id: string;
-    code: string;
-    name: string;
-    version: string;
-    fileName: string;
-    fileMimeType: string;
-    fileSizeBytes: number;
-  } | null;
-  scope: {
-    id: string;
-    code: string;
-    name: string;
-    version: string;
-    fileName: string;
-    fileMimeType: string;
-    fileSizeBytes: number;
-  } | null;
-  policy: {
-    id: string;
-    code: string;
-    name: string;
-    version: string;
-    fileName: string;
-    fileMimeType: string;
-    fileSizeBytes: number;
-  } | null;
-};
-
-type DocumentType = 'objective' | 'scope' | 'policy';
-
-const PAGE_CONFIG: Record<DocumentType, { title: string; endpoint: string; label: string }> = {
-  objective: {
-    title: 'Gestión Integral',
-    endpoint: 'objective',
-    label: 'Gestión Integral',
-  },
-  scope: {
-    title: 'Alcance',
-    endpoint: 'scope',
-    label: 'Alcance del SIG',
-  },
-  policy: {
-    title: 'Políticas del SIG',
-    endpoint: 'policy',
-    label: 'Políticas del SIG',
-  },
-};
-
 export default function SigManagementPage() {
-  const { type } = useParams<{ type: string }>();
-  const docType = (type === 'objective' || type === 'scope' || type === 'policy') ? type : 'objective';
-  const config = PAGE_CONFIG[docType];
+  const { slug } = useParams<{ slug: string }>();
   
-  const [process, setProcess] = useState<ProcessData | null>(null);
+  const [process, setProcess] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -79,7 +26,7 @@ export default function SigManagementPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiFetch<ProcessData>('/processes/gestion-integral');
+      const data = await apiFetch<any>('/processes/gestion-integral');
       setProcess(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar datos');
@@ -92,15 +39,39 @@ export default function SigManagementPage() {
     loadProcess();
   }, [loadProcess]);
 
+  // Buscamos la sección actual basada en el slug de la URL
+  const section = process?.items?.find((i: any) => i.slug === slug);
+  // Tomamos el último documento basado en fecha de creación
+  const doc = section?.documents && section.documents.length > 0
+    ? [...section.documents].sort((a: any, b: any) => 
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )[0]
+    : null;
+
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !section) return;
     setUploadError(null);
     setUploading(true);
     try {
+      if (section.documents && section.documents.length > 0) {
+        await Promise.all(
+          section.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' }).catch(() => {})
+          )
+        );
+      }
+
       const formData = new FormData();
+      // Usamos el nombre del archivo como nombre del documento por defecto
+      formData.append('name', file.name.split('.')[0]);
+      formData.append('code', `doc-${Date.now()}`);
+      formData.append('version', '1.0');
+      formData.append('publishedAt', new Date().toISOString());
       formData.append('file', file);
-      await apiFetch(`/processes/gestion-integral/${config.endpoint}`, {
+      
+      // Endpoint específico para la sección (item)
+      await apiFetch(`/items/${section.id}/documents`, {
         method: 'POST',
         body: formData,
       });
@@ -115,9 +86,17 @@ export default function SigManagementPage() {
   }
 
   async function handleRemove() {
+    if (!doc || !section) return;
     setUploadError(null);
     try {
-      await apiFetch(`/processes/gestion-integral/${config.endpoint}`, { method: 'DELETE' });
+      // Eliminar todos los documentos asociados a la sección para limpiar por completo
+      if (section.documents && section.documents.length > 0) {
+        await Promise.all(
+          section.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' })
+          )
+        );
+      }
       loadProcess();
     } catch (err) {
       setUploadError(
@@ -128,7 +107,7 @@ export default function SigManagementPage() {
 
   if (loading) {
     return (
-      <section className="mx-auto w-full max-w-7xl space-y-4">
+      <section className="mx-auto w-full max-w-5xl space-y-2">
         <Card className="border-border/70 bg-card">
           <CardHeader>
             <Skeleton className="h-9 w-64" />
@@ -143,108 +122,92 @@ export default function SigManagementPage() {
     );
   }
 
-  if (error) {
+  if (error || !section) {
     return (
-      <section className="mx-auto w-full max-w-7xl">
+      <section className="mx-auto w-full max-w-5xl space-y-2">
         <Card>
           <CardContent>
-            <p className="py-8 text-center text-destructive">{error}</p>
+            <p className="py-8 text-center text-destructive">{error || 'Sección no encontrada'}</p>
           </CardContent>
         </Card>
       </section>
     );
   }
 
-  let doc = null;
-  if (docType === 'objective') doc = process?.objective ?? null;
-  else if (docType === 'scope') doc = process?.scope ?? null;
-  else if (docType === 'policy') doc = process?.policy ?? null;
-
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-4">
+    <section className="mx-auto w-full max-w-5xl space-y-2">
       <Card className="border-border/70 bg-card">
         <CardHeader>
-          <CardTitle className="text-2xl md:text-3xl">
-            {config.title}
-          </CardTitle>
+          <div className="flex items-center justify-between gap-4">
+            <CardTitle className="text-2xl md:text-3xl">
+              {section.title}
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <label className="cursor-pointer">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  disabled={uploading}
+                >
+                  <span className="flex items-center gap-2">
+                    <IconUpload size={16} />
+                    {doc ? 'Actualizar Documento' : 'Subir Documento'}
+                  </span>
+                </Button>
+                <input
+                  type="file"
+                  accept="application/pdf,image/*"
+                  className="hidden"
+                  onChange={handleUpload}
+                  disabled={uploading}
+                />
+              </label>
+              {doc && (
+                <>
+                  <Button variant="outline" size="sm" asChild>
+                    <a
+                      href={apiUrl(
+                        `/docs/documents/${doc.id}/download?disposition=attachment`,
+                      )}
+                      download
+                    >
+                      <IconDownload size={16} className="mr-2" />
+                      Descargar
+                    </a>
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleRemove}
+                  >
+                    <IconTrash size={16} className="mr-2" />
+                    Eliminar
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
         </CardHeader>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>{config.label}</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Solo PDF e imágenes. Suba o reemplace el documento asociado.
-          </p>
-        </CardHeader>
-        <CardContent>
-          {doc ? (
-            <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <IconFile
-                  size={20}
-                  className="shrink-0 text-muted-foreground"
-                />
-                <span className="truncate text-sm font-medium">
-                  {doc.fileName}
-                </span>
-                <Badge variant="secondary" className="shrink-0">
-                  v{doc.version}
-                </Badge>
+        <CardContent className="pt-6">
+          {doc && (
+            <div className="mb-4 flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
+              <IconFile size={20} className="text-muted-foreground" />
+              <div className="flex flex-1 items-center gap-2 min-w-0">
+                <span className="truncate text-sm font-medium">{doc.fileName}</span>
+                <Badge variant="secondary">v{doc.version}</Badge>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <label className="cursor-pointer">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    title="Reemplazar"
-                    asChild
-                  >
-                    <span>
-                      <IconUpload size={16} />
-                    </span>
-                  </Button>
-                  <input
-                    type="file"
-                    accept="application/pdf,image/*"
-                    className="hidden"
-                    onChange={handleUpload}
-                    disabled={uploading}
-                  />
-                </label>
-                <Button variant="ghost" size="icon" title="Descargar" asChild>
-                  <a
-                    href={apiUrl(
-                      `/documents/${doc.id}/download?disposition=attachment`,
-                    )}
-                    download
-                  >
-                    <IconDownload size={16} />
-                  </a>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="Remover"
-                  onClick={handleRemove}
-                >
-                  <IconTrash size={16} />
-                </Button>
-              </div>
+              <span className="text-xs text-muted-foreground">
+                Publicado el: {new Date(doc.publishedAt).toLocaleDateString()}
+              </span>
             </div>
-          ) : (
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed p-6 text-sm text-muted-foreground transition-colors hover:bg-muted">
-              <IconUpload size={20} />
-              {uploading ? 'Subiendo...' : 'Seleccionar archivo para subir'}
-              <input
-                type="file"
-                accept="application/pdf,image/*"
-                className="hidden"
-                onChange={handleUpload}
-                disabled={uploading}
-              />
-            </label>
           )}
+          
+          <DocumentViewer doc={doc} />
+          
           {uploadError && (
             <p className="mt-2 text-sm text-destructive">{uploadError}</p>
           )}

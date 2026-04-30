@@ -14,17 +14,17 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
   passwordHash String
-  role         Role     @default(EDITOR)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role         Role      @default(EDITOR)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  documents    Document[]      @relation("UploadedBy")
+  documents    Document[]        @relation("UploadedBy")
   processes    ProcessEditor[]
   historyEdits DocumentHistory[]
 
@@ -32,31 +32,57 @@ model User {
 }
 
 model Process {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
+  id   String @id @default(cuid())
+  slug String @unique
+  name String
 
-  objectiveId        String? @unique
-  objective          Document? @relation("Objective", fields: [objectiveId], references: [id])
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
-  characterizationId String? @unique
-  characterization   Document? @relation("Characterization", fields: [characterizationId], references: [id])
-
-  scopeId            String? @unique
-  scope              Document? @relation("Scope", fields: [scopeId], references: [id])
-
-  policyId           String? @unique
-  policy             Document? @relation("Policy", fields: [policyId], references: [id])
-
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  deletedAt   DateTime?
-
-  documents Document[] @relation("ProcessDocuments")
   editors   ProcessEditor[]
+  items     ProcessItem[]
+  documents Document[]      @relation("processDocuments")
+  images    ImageProcess[]
 
   @@map("processes")
+}
+
+model ProcessItem {
+  id        String @id @default(cuid())
+  processId String
+  title     String
+  slug      String
+
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  process           Process           @relation(fields: [processId], references: [id])
+  documents         Document[]        @relation("ItemDocuments")
+  typeItemProcesses TypeItemProcess[]
+
+  @@index([processId])
+  @@map("process_items")
+}
+
+model TypeItemProcess {
+  id   String @id @default(cuid())
+  name String
+
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  processItemId String
+  processItem   ProcessItem @relation(fields: [processItemId], references: [id])
+  typeItems     Document[]  @relation("TypeItemProcessDocuments")
+
+  @@index([processItemId])
+  @@map("type_item_process")
 }
 
 model ProcessEditor {
@@ -75,7 +101,7 @@ model ProcessEditor {
 }
 
 model Document {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   code          String
   name          String
   version       String
@@ -84,27 +110,48 @@ model Document {
   fileName      String
   fileMimeType  String
   fileSizeBytes Int
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
 
-  processId    String
-  process      Process  @relation("ProcessDocuments", fields: [processId], references: [id])
-  characterizationOfProcess Process? @relation("Characterization")
-  objectiveOfProcess        Process? @relation("Objective")
-  scopeOfProcess            Process? @relation("Scope")
-  policyOfProcess           Process? @relation("Policy")
+  processItemId String?
+  processItem   ProcessItem? @relation("ItemDocuments", fields: [processItemId], references: [id])
 
   uploadedById String
-  uploadedBy   User     @relation("UploadedBy", fields: [uploadedById], references: [id])
+  uploadedBy   User   @relation("UploadedBy", fields: [uploadedById], references: [id])
+
+  typeItemProcessId String?
+  typeItemProcess   TypeItemProcess? @relation("TypeItemProcessDocuments", fields: [typeItemProcessId], references: [id])
+
+  processId String?
+  process   Process? @relation("processDocuments", fields: [processId], references: [id])
 
   history DocumentHistory[]
 
-  @@index([processId])
+  @@index([processItemId])
+  @@index([typeItemProcessId])
   @@index([code])
   @@index([name])
   @@map("documents")
+}
+
+model ImageProcess {
+  id            String  @id @default(cuid())
+  fileUrl       String
+  fileName      String
+  fileMimeType  String
+  fileSizeBytes Int
+  processId     String
+  process       Process @relation(fields: [processId], references: [id])
+
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  @@index([processId])
+  @@map("image_process")
 }
 
 model DocumentHistory {

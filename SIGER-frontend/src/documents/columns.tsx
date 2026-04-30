@@ -17,16 +17,11 @@ export function createColumns(onPreview: OnPreviewFn): ColumnDef<Document>[] {
       header: 'Nombre',
     },
     {
-      id: 'process',
-      header: 'Proceso',
-      cell: ({ row }) => row.original.process?.name ?? '—',
-    },
-    {
       accessorKey: 'publishedAt',
       header: 'Fecha de Publicación',
       cell: ({ row }) => {
         const date = new Date(row.original.publishedAt);
-        return date.toLocaleDateString('es-CO');
+        return date.toLocaleDateString('es-CO',{ timeZone: 'UTC' });
       },
     },
     {
@@ -39,7 +34,7 @@ export function createColumns(onPreview: OnPreviewFn): ColumnDef<Document>[] {
       cell: ({ row }) => {
         const doc = row.original;
         const downloadUrl = apiUrl(
-          `/documents/${doc.id}/download?disposition=attachment`,
+          `/docs/documents/${doc.id}/download?disposition=attachment`,
         );
 
         return (

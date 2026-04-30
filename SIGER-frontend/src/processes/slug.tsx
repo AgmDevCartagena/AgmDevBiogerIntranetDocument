@@ -1,6 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBreadcrumb } from '@/context/BreadcrumbContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import DocumentsTable from '@/documents/documents-table';
 import { apiFetch, apiUrl } from '@/lib/api';
 import type { Process } from '@/models/Process';
@@ -9,43 +15,16 @@ import { useEffect, useState } from 'react';
 import { useParams, useLocation } from 'react-router';
 import { cn } from '@/lib/utils';
 import { ProcessDocumentSearch } from '@/components/global-search';
-import {
-  TransformWrapper,
-  TransformComponent,
-  useControls,
-} from 'react-zoom-pan-pinch';
+import { ImageCarousel } from '@/components/image-carousel';
 import {
   IconTarget,
-  IconFileDescription,
-  IconFiles,
-  IconZoomIn,
-  IconZoomOut,
-  IconZoomReset,
 } from '@tabler/icons-react';
 
-type Tab = 'objective' | 'characterization' | 'scope' | 'policy' | 'documents';
-
-const TABS: { key: Tab; label: string; icon: typeof IconTarget }[] = [
-  { key: 'objective', label: 'Objetivo del Proceso', icon: IconTarget },
-  {
-    key: 'characterization',
-    label: 'Caracterización',
-    icon: IconFileDescription,
-  },
-  { key: 'documents', label: 'Documentos Asociados', icon: IconFiles },
-];
+type Tab = string;
 
 const DOCUMENT_ONLY_SLUGS = new Set(['objetivos-del-sig', 'politicas-del-sig']);
 
-const MANAGEMENT_SLUG = 'gestion-integral';
-const MANAGEMENT_TABS: { key: Tab; label: string; icon: typeof IconTarget }[] =
-  [
-    { key: 'objective', label: 'Gestión Integral', icon: IconTarget },
-    { key: 'scope', label: 'Alcance', icon: IconTarget },
-    { key: 'policy', label: 'Políticas del SIG', icon: IconFileDescription },
-  ];
-
-function DocumentViewer({ doc }: { doc: Document | null }) {
+export function DocumentViewer({ doc }: { doc: Document | null }) {
   if (!doc) {
     return (
       <div className="flex h-64 items-center justify-center text-muted-foreground">
@@ -54,7 +33,7 @@ function DocumentViewer({ doc }: { doc: Document | null }) {
     );
   }
 
-  const viewUrl = apiUrl(`/documents/${doc.id}/download`);
+  const viewUrl = apiUrl(`/docs/documents/${doc.id}/download`);
   const isPdf = doc.fileMimeType === 'application/pdf';
   const isImage = doc.fileMimeType.startsWith('image/');
 
@@ -79,64 +58,18 @@ function DocumentViewer({ doc }: { doc: Document | null }) {
   );
 }
 
-function ImageControls() {
-  const { zoomIn, zoomOut, resetTransform } = useControls();
-  return (
-    <div className="flex items-center gap-1">
-      <button
-        type="button"
-        onClick={() => zoomIn()}
-        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-        title="Acercar"
-      >
-        <IconZoomIn size={18} />
-      </button>
-      <button
-        type="button"
-        onClick={() => zoomOut()}
-        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-        title="Alejar"
-      >
-        <IconZoomOut size={18} />
-      </button>
-      <button
-        type="button"
-        onClick={() => resetTransform()}
-        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-        title="Restablecer"
-      >
-        <IconZoomReset size={18} />
-      </button>
-    </div>
-  );
-}
-
 function ImageViewer({ src, alt }: { src: string; alt: string }) {
   return (
-    <TransformWrapper initialScale={1} minScale={1} maxScale={5} centerOnInit>
-      <div className="space-y-2">
-        <ImageControls />
-        <div className="h-[75vh] overflow-hidden rounded-md border bg-muted/30">
-          <TransformComponent
-            wrapperStyle={{ width: '100%', height: '100%' }}
-            contentStyle={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <img
-              src={src}
-              alt={alt}
-              draggable={false}
-              className="max-h-[75vh] max-w-full object-contain"
-            />
-          </TransformComponent>
-        </div>
+    <div className="space-y-2">
+      <div className="flex h-[75vh] items-center justify-center overflow-hidden rounded-md border bg-muted/30">
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          className="max-h-[75vh] max-w-full object-contain"
+        />
       </div>
-    </TransformWrapper>
+    </div>
   );
 }
 
@@ -144,7 +77,8 @@ function ProcessPage() {
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
   const { setBreadcrumbs } = useBreadcrumb();
-  const [process, setProcess] = useState<Process | null>(null);
+  const [process, setProcess] = useState<any | null>(null);
+  const [images, setImages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('objective');
@@ -156,13 +90,25 @@ function ProcessPage() {
     if (!slug) return;
     let cancelled = false;
 
-    apiFetch<Process>(`/processes/${slug}`)
-      .then((data) => {
+    Promise.all([
+      apiFetch<Process>(`/processes/${slug}`),
+      apiFetch<any[]>(`/items/by-process/${slug}`),
+      apiFetch<any[]>(`/images/processes/${slug}`).catch(() => [])
+    ])
+      .then(([processData, itemsData, imagesData]) => {
         if (!cancelled) {
-          setProcess(data);
+          setProcess({
+            ...processData,
+            items: itemsData
+          });
+          setImages(imagesData || []);
+          
+          if (itemsData && itemsData.length > 0) {
+            setActiveTab(itemsData[0].slug);
+          }
           setBreadcrumbs([
             ['Procesos', '/admin/processes'],
-            [data.name, `/processes/${slug}`],
+            [processData.name, `/processes/${slug}`],
           ]);
         }
       })
@@ -217,10 +163,10 @@ function ProcessPage() {
   if (process?.scope) specialIds.add(process.scope.id);
   if (process?.policy) specialIds.add(process.policy.id);
   const associatedDocs = (process?.documents ?? []).filter(
-    (d) => !specialIds.has(d.id),
+    (d: any) => !specialIds.has(d.id),
   );
 
-  // For document-only processes (goals/policies) in public view: no sidebar, just the document
+  // For document-only processes (goals/policies) in public view: no sidebar, just the first document
   if (isDocumentOnly && !isAdmin) {
     return (
       <section className="mx-auto w-full max-w-7xl space-y-4">
@@ -234,26 +180,22 @@ function ProcessPage() {
 
         <Card>
           <CardContent className="pt-6">
-            <DocumentViewer doc={process?.objective ?? null} />
+            <DocumentViewer doc={process?.documents?.[0] ?? null} />
           </CardContent>
         </Card>
+
+        <ImageCarousel images={images} />
       </section>
     );
   }
 
-  // For document-only processes in admin view: single tab renamed
-  const isManagement = slug === MANAGEMENT_SLUG;
-  const visibleTabs = isDocumentOnly
-    ? [
-        {
-          key: 'objective' as Tab,
-          label: 'Visualización de documento',
-          icon: IconTarget,
-        },
-      ]
-    : isManagement
-      ? MANAGEMENT_TABS
-      : TABS;
+  const visibleTabs = process?.items?.length > 0
+    ? process.items.map((item: any) => ({
+      key: item.slug,
+      label: item.title,
+      icon: IconTarget,
+    }))
+    : [];
 
   return (
     <section className="mx-auto w-full max-w-7xl space-y-4">
@@ -268,12 +210,7 @@ function ProcessPage() {
       <div className="grid gap-4 md:grid-cols-[240px_1fr]">
         {/* Sidebar */}
         <nav className="flex flex-col gap-1 rounded-lg border bg-card p-2">
-          {isManagement && (
-            <h3 className="px-3 py-2 text-sm font-semibold text-foreground">
-              Gestión Integral
-            </h3>
-          )}
-          {visibleTabs.map((tab) => (
+          {visibleTabs.map((tab: any) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
@@ -294,21 +231,91 @@ function ProcessPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              {visibleTabs.find((t) => t.key === activeTab)?.label}
+              {visibleTabs.find((t: any) => t.key === activeTab)?.label}
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {/* Si es un tab dinamico proveniente de items */}
+            {process?.items?.some((i: any) => i.slug === activeTab) && (() => {
+              const activeItem = process.items.find((i: any) => i.slug === activeTab);
+              const docs = activeItem?.documents ?? [];
+
+              if (slug === 'gestion-integral' && docs.length > 0) {
+                const latestDoc = [...docs].sort(
+                  (a: any, b: any) =>
+                    new Date(b.createdAt).getTime() -
+                    new Date(a.createdAt).getTime(),
+                )[0];
+                return (
+                  <>
+                    <DocumentViewer doc={latestDoc} />
+                  </>
+                );
+              }
+
+              const typologies = activeItem?.typeItemProcesses ?? [];
+              const hasTypologies = typologies.length > 0;
+              const hasDocs = docs.length > 0;
+
+              return (
+                <div className="space-y-6">
+                  {hasDocs && (
+                    docs.length === 1 ? (
+                      <>
+                        <DocumentViewer doc={docs[0]} />
+                      </>
+                    ) : (
+                      <div className="space-y-4">
+                        <DocumentsTable data={docs} />
+                      </div>
+                    )
+                  )}
+
+                  {hasTypologies && (
+                    <Accordion type="multiple" className="w-full">
+                      {typologies.map((typology: any) => {
+                        const typeDocs = typology.typeItems ?? [];
+                        return (
+                          <AccordionItem key={typology.id} value={typology.id}>
+                            <AccordionTrigger className="text-base font-semibold hover:no-underline">
+                              {typology.name}
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4">
+                              {typeDocs.length === 1 ? (
+                                <DocumentViewer doc={typeDocs[0]} />
+                              ) : (
+                                <DocumentsTable data={typeDocs} />
+                              )}
+                            </AccordionContent>
+                          </AccordionItem>
+                        );
+                      })}
+                    </Accordion>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Solo si cae aca porque es un tab de los TABS normales (no dinamicos): */}
             {activeTab === 'objective' && (
-              <DocumentViewer doc={process?.objective ?? null} />
+              <>
+                <DocumentViewer doc={process?.objective ?? null} />
+              </>
             )}
             {activeTab === 'characterization' && (
-              <DocumentViewer doc={process?.characterization ?? null} />
+              <>
+                <DocumentViewer doc={process?.characterization ?? null} />
+              </>
             )}
             {activeTab === 'scope' && (
-              <DocumentViewer doc={process?.scope ?? null} />
+              <>
+                <DocumentViewer doc={process?.scope ?? null} />
+              </>
             )}
             {activeTab === 'policy' && (
-              <DocumentViewer doc={process?.policy ?? null} />
+              <>
+                <DocumentViewer doc={process?.policy ?? null} />
+              </>
             )}
             {activeTab === 'documents' && (
               <div className="space-y-4">
@@ -322,6 +329,8 @@ function ProcessPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ImageCarousel images={images} />
     </section>
   );
 }

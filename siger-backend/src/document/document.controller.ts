@@ -1,86 +1,44 @@
 import 'multer';
 import {
-  Body,
   Controller,
   Delete,
   Get,
   NotFoundException,
   Param,
-  Patch,
-  Post,
   Query,
   Res,
-  UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { Public } from 'src/auth/decorators/public.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import type { SafeUser } from 'src/auth/decorators/current-user.decorator';
 import { DocumentService } from './document.service';
-import { CreateDocumentDto } from './dto/create-document.dto';
-import { UpdateDocumentDto } from './dto/update-document.dto';
 import { PrismaService } from 'src/prisma.service';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
-@Controller()
+@Controller("docs")
 export class DocumentController {
   constructor(
     private readonly documentService: DocumentService,
     private readonly prisma: PrismaService,
-  ) {}
+  ) { }
 
   // --- Nested under /processes/:slug/documents ---
 
   @Public()
-  @Get('processes/:slug/documents')
+  @Get('items/:slug/documents')
   async findByProcess(@Param('slug') slug: string) {
     const process = await this.resolveProcess(slug);
     return this.documentService.findByProcess(process.id);
   }
 
   @Public()
-  @Get('processes/:slug/documents/:code')
+  @Get('items/:slug/documents/:code')
   async findOne(@Param('slug') slug: string, @Param('code') code: string) {
     const process = await this.resolveProcess(slug);
     return this.documentService.findByCode(process.id, code);
   }
 
-  @Roles('ADMIN', 'EDITOR')
-  @Post('processes/:slug/documents')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE } }))
-  async create(
-    @Param('slug') slug: string,
-    @Body() dto: CreateDocumentDto,
-    @UploadedFile() file: Express.Multer.File,
-    @CurrentUser() user: SafeUser,
-  ) {
-    const process = await this.resolveProcess(slug);
-    return this.documentService.create(process.id, user.id, dto.name, file);
-  }
-
-  @Roles('ADMIN', 'EDITOR')
-  @Patch('processes/:slug/documents/:code')
-  @UseInterceptors(FileInterceptor('file'))
-  async update(
-    @Param('slug') slug: string,
-    @Param('code') code: string,
-    @Body() dto: UpdateDocumentDto,
-    @UploadedFile() file: Express.Multer.File | undefined,
-    @CurrentUser() user: SafeUser,
-  ) {
-    const process = await this.resolveProcess(slug);
-    return this.documentService.update(
-      process.id,
-      code,
-      user.id,
-      dto.name,
-      file,
-    );
-  }
 
   // --- Top-level /documents endpoints ---
 
@@ -121,7 +79,7 @@ export class DocumentController {
   }
 
   private async resolveProcess(slug: string) {
-    const process = await this.prisma.process.findUnique({
+    const process = await this.prisma.processItem.findFirst({
       where: { slug, isActive: true, deletedAt: null },
       select: { id: true },
     });

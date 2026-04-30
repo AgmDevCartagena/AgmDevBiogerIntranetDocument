@@ -28,7 +28,7 @@ type ProcessData = {
 
 export default function DocumentUploadPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [process, setProcess] = useState<ProcessData | null>(null);
+  const [process, setProcess] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -58,9 +58,17 @@ export default function DocumentUploadPage() {
     setUploadError(null);
     setUploading(true);
     try {
+      if (process?.documents && process.documents.length > 0) {
+        await Promise.all(
+          process.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' }).catch(() => {})
+          )
+        );
+      }
+
       const formData = new FormData();
       formData.append('file', file);
-      await apiFetch(`/processes/${slug}/objective`, {
+      await apiFetch(`/processes/${slug}/documents`, {
         method: 'POST',
         body: formData,
       });
@@ -73,11 +81,18 @@ export default function DocumentUploadPage() {
       setUploading(false);
     }
   }
-
+const doc = process?.documents?.[0] ?? null;
   async function handleRemove() {
     setUploadError(null);
     try {
-      await apiFetch(`/processes/${slug}/objective`, { method: 'DELETE' });
+      // Eliminar todos los documentos asociados para limpiar por completo el historial
+      if (process?.documents && process.documents.length > 0) {
+        await Promise.all(
+          process.documents.map((d: any) =>
+            apiFetch(`/docs/documents/${d.id}`, { method: 'DELETE' })
+          )
+        );
+      }
       loadProcess();
     } catch (err) {
       setUploadError(
@@ -88,7 +103,7 @@ export default function DocumentUploadPage() {
 
   if (loading) {
     return (
-      <section className="mx-auto w-full max-w-7xl space-y-4">
+      <section className="mx-auto w-full max-w-5xl space-y-2">
         <Card className="border-border/70 bg-card">
           <CardHeader>
             <Skeleton className="h-9 w-64" />
@@ -105,7 +120,7 @@ export default function DocumentUploadPage() {
 
   if (error) {
     return (
-      <section className="mx-auto w-full max-w-7xl">
+      <section className="mx-auto w-full max-w-5xl">
         <Card>
           <CardContent>
             <p className="py-8 text-center text-destructive">{error}</p>
@@ -115,10 +130,10 @@ export default function DocumentUploadPage() {
     );
   }
 
-  const doc = process?.objective ?? null;
+  //const doc = process?.objective ?? null;
 
   return (
-    <section className="mx-auto w-full max-w-7xl space-y-4">
+    <section className="mx-auto w-full max-w-5xl space-y-2">
       <Card className="border-border/70 bg-card">
         <CardHeader>
           <CardTitle className="text-2xl md:text-3xl">

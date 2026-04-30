@@ -59,9 +59,9 @@ export function DocumentPreviewDialog({
 }) {
   if (!doc) return null;
 
-  const viewUrl = apiUrl(`/documents/${doc.id}/download`);
+  const viewUrl = apiUrl(`/docs/documents/${doc.id}/download`);
   const downloadUrl = apiUrl(
-    `/documents/${doc.id}/download?disposition=attachment`,
+    `/docs/documents/${doc.id}/download?disposition=attachment`,
   );
   const nativeKind = NATIVE_MIME[doc.fileMimeType];
   const isDocx = DOCX_MIME.includes(doc.fileMimeType);

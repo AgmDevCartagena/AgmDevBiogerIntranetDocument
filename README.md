@@ -60,7 +60,7 @@ Cada proceso es clickeable y lleva a su página de documentos.
 ### 2.2 Gestión Documental
 
 - **Listado de documentos por proceso**: tabla con código, nombre, versión, fecha de publicación, nombre del archivo, tipo y tamaño.
-- **Subida de documentos**: formulario con nombre y archivo adjunto. Se genera código automático (`DOC-001`, `DOC-002`, ...).
+- **Subida de documentos**: formulario con nombre y archivo adjunto.(`DOC-001`, `DOC-002`, ...).
 - **Actualización de documentos**: permite cambiar nombre y/o archivo. Al reemplazar un archivo, el sistema guarda automáticamente la versión anterior en el historial.
 - **Versionado automático**: cada actualización de archivo incrementa la versión (1.0 → 1.1 → 1.2...).
 - **Historial de versiones**: registro completo de todos los cambios, incluyendo quién hizo el cambio y cuándo.
@@ -226,33 +226,47 @@ blacklist)
 │ id (cuid PK) │◄──────│ userId (FK)      │──────►│ id (cuid PK) │
 │ email (uniq) │       │ processId (FK)   │       │ slug (uniq)  │
 │ name         │       │ @@unique(pId,uId)│       │ name         │
-│ passwordHash │       └──────────────────┘       │ description  │
-│ role (enum)  │                                  │ isActive     │
-│ isActive     │                                  │ deletedAt    │
-│ deletedAt    │                                  └──────┬───────┘
+│ passwordHash │       └──────────────────┘       │ isActive     │
+│ role (enum)  │                                  │ deletedAt    │
+│ isActive     │                                  └──────┬───────┘
+│ deletedAt    │                                         │
 └──────┬───────┘                                         │
+       │                         ┌───────────────────────┤
+       │                         ▼                       ▼
+       │                 ┌──────────────┐        ┌───────────────┐
+       │                 │ ImageProcess │        │  ProcessItem  │
+       │                 ├──────────────┤        ├───────────────┤
+       │                 │ id (PK)      │        │ id (PK)       │
+       │                 │ processId(FK)│        │ processId (FK)│
+       │                 │ fileUrl      │        │ title / slug  │
+       │                 └──────────────┘        └───────┬───────┘
        │                                                 │
-       │ uploadedBy                                      │ process
-       ▼                                                 ▼
-┌──────────────────┐                           ┌──────────────────┐
-│    Document      │                           │    Document      │
-├──────────────────┤                           │   (misma tabla)  │
-│ id (cuid PK)     │                           └──────────────────┘
-│ code (indexed)   │
-│ name             │
+       │                                                 ▼
+       │                                         ┌───────────────┐
+       │                                         │TypeItemProcess│
+       │                                         ├───────────────┤
+       │                                         │ id (PK)       │
+       │                                         │ processItemId │
+       │                                         │ name          │
+       │                                         └───────────────┘
+       │ uploadedBy 
+       ▼ 
+┌──────────────────┐                         ┌───────────────────────┐
+│    Document      │                         │ FKs conectadas a:     │
+├──────────────────┤                         │ - Process             │
+│ id (cuid PK)     │◄────────────────────────┤ - ProcessItem         │
+│ code (indexed)   │                         │ - TypeItemProcess     │
+│ name             │                         └───────────────────────┘
 │ version          │
-│ publishedAt      │
 │ fileUrl          │
-│ fileName         │
-│ fileMimeType     │
-│ fileSizeBytes    │
-│ isActive         │
-│ deletedAt        │
+│ isActive (bool)  │
 │ processId (FK)   │
+│ processItemId(FK)│
+│ typeItemPro..(FK)│
 │ uploadedById(FK) │
 └──────┬───────────┘
        │
-       │ document
+       │ history
        ▼
 ┌──────────────────┐
 │ DocumentHistory  │
@@ -260,10 +274,6 @@ blacklist)
 │ id (cuid PK)     │
 │ documentId (FK)  │
 │ version          │
-│ fileUrl          │
-│ fileName         │
-│ fileMimeType     │
-│ fileSizeBytes    │
 │ changedAt        │
 │ changedById (FK) │
 └──────────────────┘
@@ -278,9 +288,9 @@ Role: ADMIN | EDITOR
 ### Convenciones
 
 - **IDs**: cuid (string), generados automáticamente.
-- **Tablas**: mapeadas a snake_case (`users`, `processes`, `documents`, `document_history`, `process_editors`).
+- **Tablas**: mapeadas a snake_case (`users`, `processes`, `process_items`, `type_item_process`, `process_editors`, `documents`, `image_process`, `document_history`).
 - **Soft delete**: campo `deletedAt` (nullable). Cuando no es `null`, el registro se considera eliminado.
-- **Timestamps**: `createdAt` y `updatedAt` automáticos en todos los modelos.
+- **Timestamps**: `createdAt` y `updatedAt` automáticos en todos los modelos principales.
 
 ---
 
@@ -327,41 +337,98 @@ Todos los endpoints requieren rol `ADMIN`.
 | GET    | `/processes`       | Público | Listar todos los procesos activos. |
 | GET    | `/processes/:slug` | Público | Detalle de un proceso por su slug. |
 
-### 7.4 Documentos
+#### Operaciones sobre documentos de un proceso
 
-#### Anidados bajo proceso (`/processes/:slug/documents`)
+El `ProcessController` expone endpoints para subir y actualizar documentos asociados a un `Process` (no a `ProcessItem`). Estas rutas requieren rol `ADMIN` o `EDITOR` y aceptan `multipart/form-data` con un campo `file`.
 
-| Método | Ruta                               | Acceso       | Descripción                    |
-| ------ | ---------------------------------- | ------------ | ------------------------------ |
-| GET    | `/processes/:slug/documents`       | Público      | Listar documentos del proceso. |
-| GET    | `/processes/:slug/documents/:code` | Público      | Obtener documento por código.  |
-| POST   | `/processes/:slug/documents`       | ADMIN/EDITOR | Crear documento con archivo.   |
-| PATCH  | `/processes/:slug/documents/:code` | ADMIN/EDITOR | Actualizar nombre y/o archivo. |
+| Método | Ruta                                 | Acceso        | Descripción                                         |
+| ------ | ------------------------------------ | ------------- | --------------------------------------------------- |
+| POST   | `/processes/:slug/documents`         | `ADMIN`, `EDITOR` | Subir un documento al proceso (campos: `file`, `name`). Tamaño máximo: 100 MB. Tipos permitidos: PDF e imágenes (`application/pdf`, `image/png`, `image/jpeg`, `image/webp`, `image/svg+xml`). |
+| PATCH  | `/processes/:slug/documents/:code`   | `ADMIN`, `EDITOR` | Actualizar nombre o archivo del documento (`file` opcional). Si se sube un nuevo archivo, la versión anterior se guarda en el historial. Límites y tipos iguales al POST. |
 
-**POST /processes/:slug/documents** (multipart/form-data)
+Notas:
+- El `ProcessController` valida el tipo MIME y el tamaño del archivo antes de delegar la creación/actualización al servicio (`processService.createDocument` / `processService.updateDocument`).
+- Estas rutas usan `FileInterceptor('file')` y el campo `name` se toma desde el body cuando aplica.
+- Para listar/buscar documentos por `ProcessItem.slug` utiliza el controlador de documentos (`/docs/items/:slug/documents`).
 
-- Campos: `name` (string, requerido), `file` (archivo, requerido).
-- Genera código automáticamente (`DOC-001`, `DOC-002`, ...).
-- Versión inicial: `1.0`.
+### 7.4 Items
 
-**PATCH /processes/:slug/documents/:code** (multipart/form-data)
+El `ItemsController` maneja las operaciones sobre `ProcessItem` y documentos asociados a un `ProcessItem`. Estas rutas permiten crear, listar, obtener, actualizar y eliminar items, así como subir/editar documentos relacionados.
 
-- Campos: `name?` (string, opcional), `file?` (archivo, opcional).
-- Si se incluye archivo: guarda la versión anterior en historial e incrementa la versión.
+| Método | Ruta                                            | Acceso            | Descripción                                                                 |
+| ------ | ----------------------------------------------- | ----------------- | --------------------------------------------------------------------------- |
+| POST   | `/items`                                        | `ADMIN`, `EDITOR` | Crear un `ProcessItem`. Body: `processId`, `title`, `slug`.                 |
+| GET    | `/items/by-process/:processSlug`                | Público           | Listar `ProcessItem` para un `Process` dado (por `processSlug`).           |
+| GET    | `/items/:slug`                                  | `ADMIN`, `EDITOR` | Obtener un `ProcessItem` por su `slug`.                                    |
+| POST   | `/items/:id/documents`                          | `ADMIN`, `EDITOR` | Subir documento al item (multipart/form-data: `file`, body `CreateDocumentDto`). Límite: 100 MB. Tipos permitidos: PDF e imágenes. |
+| PATCH  | `/items/:id/documents/:code`                    | `ADMIN`, `EDITOR` | Actualizar documento del item (body `UpdateDocumentDto`, `file` opcional). Si se sube archivo nuevo, se guarda la versión anterior en el historial. |
+| PATCH  | `/items/:id`                                    | `ADMIN`, `EDITOR` | Actualizar `title` y/o `slug` del item.                                     |
+| DELETE | `/items/:id`                                    | `ADMIN`, `EDITOR` | Eliminación lógica (soft delete) del item.                                  |
 
-#### Top-level (`/documents`)
+Notas:
+- Los endpoints de subida/actualización usan `FileInterceptor('file')` y validan tamaño (100 MB) y MIME (`application/pdf`, `image/png`, `image/jpeg`, `image/webp`, `image/svg+xml`) antes de delegar al servicio (`itemsService.createDocument` / `itemsService.updateDocument`).
+- Al subir documentos vía `/items/:id/documents` se permiten campos opcionales en el body (`name`, `code`, `version`, `publishedAt`) según `CreateDocumentDto`.
+- Para listar o buscar documentos por `ProcessItem.slug` también existe el endpoint en el módulo de documentos: `/docs/items/:slug/documents`.
 
-| Método | Ruta                      | Acceso  | Descripción                                         |
-| ------ | ------------------------- | ------- | --------------------------------------------------- |
-| GET    | `/documents/search`       | Público | Buscar documentos. Query: `q` (texto), `processId`. |
-| GET    | `/documents/:id/download` | Público | Descargar/previsualizar archivo.                    |
-| GET    | `/documents/:id/history`  | Público | Historial de versiones del documento.               |
-| DELETE | `/documents/:id`          | ADMIN   | Eliminar documento (soft delete).                   |
+### 7.5 Types
 
-**GET /documents/:id/download**
+El `TypesController` (ruta base `/types`) gestiona tipos asociados a un `ProcessItem` y la subida/edición de documentos vinculados a esos tipos. Sus endpoints principales son:
 
-- Por defecto sirve el archivo con `Content-Disposition: inline` (para vista previa en navegador).
-- Agregar `?disposition=attachment` para forzar descarga.
+| Método | Ruta                                 | Acceso            | Descripción                                                                 |
+| ------ | ------------------------------------ | ----------------- | --------------------------------------------------------------------------- |
+| POST   | `/types`                              | `ADMIN`, `EDITOR` | Crear un nuevo `Type` (body: `name`, `itemId`).                             |
+| POST   | `/types/:id/documents`               | `ADMIN`, `EDITOR` | Subir documento al `Type` (multipart/form-data: `file`, body `CreateDocumentDto`). Límite: 100 MB. Tipos permitidos: PDF e imágenes. |
+| PATCH  | `/types/:id/documents/:code`         | `ADMIN`, `EDITOR` | Actualizar documento del `Type` (body `UpdateDocumentDto`, `file` opcional). Si se sube archivo nuevo, se guarda la versión anterior en el historial. |
+| PATCH  | `/types/:id`                         | `ADMIN`, `EDITOR` | Actualizar campos del `Type` (p. ej. `name`).                                |
+| DELETE | `/types/:id`                         | `ADMIN`, `EDITOR` | Eliminación lógica (soft delete) del `Type`.                                 |
+
+Notas:
+- Los endpoints de subida/actualización usan `FileInterceptor('file')` y validan tamaño (100 MB) y MIME (`application/pdf`, `image/png`, `image/jpeg`, `image/webp`, `image/svg+xml`) antes de delegar al servicio (`typeService.createDocument` / `typeService.updateDocument`).
+- En la subida se aceptan campos opcionales según `CreateDocumentDto` (`name`, `code`, `version`, `publishedAt`).
+- Los documentos asociados a `Type` se tratan igual que los de `Process`/`Item` respecto a versionado e historial.
+
+### 7.6 Images
+
+El `ImagesController` está montado en la ruta base `/images` y gestiona imágenes asociadas a `Process`.
+
+| Método | Ruta                                 | Acceso            | Descripción                                                                 |
+| ------ | ------------------------------------ | ----------------- | --------------------------------------------------------------------------- |
+| GET    | `/images/processes/:slug`            | Público           | Listar las imágenes asociadas a un `Process` identificado por `slug`.       |
+| GET    | `/images/:id/view`                   | Público           | Servir la imagen (stream). Devuelve `Content-Type` adecuado para la vista.  |
+| POST   | `/images/processes/:slug`            | `ADMIN`, `EDITOR` | Subir una imagen para el `Process` (multipart/form-data: `file`). Tamaño máximo: 100 MB. |
+| PATCH  | `/images/:id`                        | `ADMIN`, `EDITOR` | Reemplazar una imagen existente (campo `file` requerido).                   |
+| DELETE | `/images/:id`                        | `ADMIN`           | Eliminación lógica (soft delete) de la imagen.                              |
+
+Notas:
+- El `ImagesController` requiere que el archivo esté presente en `POST`/`PATCH` y usa el servicio de almacenamiento para devolver streams en el endpoint de `view`.
+- Para resolver el `Process` usa `process.slug` (modelo `Process`), no `ProcessItem`.
+- El límite de tamaño es 100 MB (constante `MAX_FILE_SIZE`).
+- El endpoint `GET /images/:id/view` sirve la imagen con `Content-Type: image/*` para permitir previsualización en el navegador.
+
+### 7.7 Documentos
+
+Nota: el controlador de documentos está montado en la ruta base `/docs` (p. ej. `/api/v1/docs`). Además, las rutas anidadas utilizan el `slug` de `ProcessItem` (no del `Process`), por lo que las consultas por proceso apuntan a `/docs/items/:slug/documents`.
+
+#### Rutas públicas (lectura, descarga y historial)
+
+| Método | Ruta (completa)                                           | Acceso  | Descripción                                 |
+| ------ | --------------------------------------------------------- | ------: | ------------------------------------------- |
+| GET    | `/api/v1/docs/items/:slug/documents`                      | Público | Listar documentos del `ProcessItem` dado.   |
+| GET    | `/api/v1/docs/items/:slug/documents/:code`                | Público | Obtener documento por su `code` dentro del item. |
+| GET    | `/api/v1/docs/documents/search?q={q}&processId={id}`      | Público | Buscar documentos (texto `q`, filtro `processId`). |
+| GET    | `/api/v1/docs/documents/:id/download?disposition=inline`  | Público | Descargar o previsualizar archivo (`inline` por defecto). |
+| GET    | `/api/v1/docs/documents/:id/history`                     | Público | Historial de versiones del documento.       |
+
+#### Eliminación
+
+| Método | Ruta                                 | Acceso | Descripción                         |
+| ------ | ------------------------------------ | ------ | ----------------------------------- |
+| DELETE | `/api/v1/docs/documents/:id`         | ADMIN  | Eliminación lógica (soft delete).   |
+
+Notas:
+- El controlador actual (`src/document/document.controller.ts`) expone operaciones de consulta, descarga, historial y eliminación.
+- Los endpoints de subida/actualización de archivos no están expuestos en este controlador; la creación/edición de documentos se gestiona desde los endpoints administrativos o desde otro controlador del módulo (ver implementación del servicio y controladores relacionados si es necesario).
+- `download` soporta el query param `disposition=attachment` para forzar descarga (`attachment`) o `inline` para vista previa.
 
 ---
 

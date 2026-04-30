@@ -68,8 +68,8 @@ export const PROCESS_AREAS: ProcessArea[] = [
     },
   },
   {
-    slug: 'gestion-de-compras-y-mantenimiento',
-    label: 'Gestión de Compras y Mantenimiento',
+    slug: 'gestion-de-compras',
+    label: 'Gestión de Compras',
     type: 'support',
     shape: 'path',
     coords: {
@@ -77,8 +77,8 @@ export const PROCESS_AREAS: ProcessArea[] = [
     },
   },
   {
-    slug: 'gestion-de-logistica-y-de-apoyo',
-    label: 'Gestión de Logística y de Apoyo',
+    slug: 'gestion-de-mantenimiento',
+    label: 'Gestión de Mantenimiento',
     type: 'support',
     shape: 'path',
     coords: {
