@@ -14,7 +14,6 @@ import { Roles } from 'src/auth/decorators/roles.decorator';
 import { DocumentService } from './document.service';
 import { PrismaService } from 'src/prisma.service';
 
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 @Controller("docs")
 export class DocumentController {

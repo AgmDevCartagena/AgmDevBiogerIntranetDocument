@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import process from 'process';
 import { DocumentService } from 'src/document/document.service';
 import { PrismaService } from 'src/prisma.service';
 
