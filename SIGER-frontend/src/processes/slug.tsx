@@ -157,8 +157,7 @@ function ProcessPage() {
     
     setIsSearching(true);
     try {
-      const processIdQuery = process?.id ? `&processId=${process.id}` : '';
-      const results = await apiFetch<Document[]>(`/docs/documents/search?q=${encodeURIComponent(query)}${processIdQuery}`);
+      const results = await apiFetch<Document[]>(`/docs/documents/search?q=${encodeURIComponent(query)}`);
       setSearchResults(results);
       setActiveTab('search-results');
     } catch (err) {
