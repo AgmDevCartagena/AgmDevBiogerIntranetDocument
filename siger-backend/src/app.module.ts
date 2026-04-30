@@ -19,8 +19,8 @@ import { ImagesModule } from './images/images.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ThrottlerModule.forRoot([
-      { ttl: 600, limit: 1500, name: 'default' },
-      { ttl: 400, limit: 1500, name: 'auth' },
+      { ttl: 600, limit: 10000, name: 'default' },
+      { ttl: 400, limit: 5000, name: 'auth' },
     ]),
     AuthModule,
     UsersModule,
