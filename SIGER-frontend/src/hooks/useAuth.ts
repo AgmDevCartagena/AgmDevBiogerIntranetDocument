@@ -25,7 +25,9 @@ type AuthState = {
 export const AuthContext = createContext<AuthState>({
   user: null,
   loading: true,
-  login: async () => {},
+  login: async () => {
+    throw new Error('AuthContext not initialized');
+  },
   logout: async () => {},
 });
 
