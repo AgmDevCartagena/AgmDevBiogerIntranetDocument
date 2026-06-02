@@ -60,13 +60,15 @@ function LayoutContent() {
             {!loading &&
               (user ? (
                 <div className="flex items-center gap-3 text-white">
-                  <Link
-                    to="/admin"
-                    className="flex items-center gap-1 text-sm font-medium hover:underline"
-                  >
-                    <LayoutDashboard size={16} />
-                    <span className="hidden sm:inline">Dashboard</span>
-                  </Link>
+                  {user.role !== 'VISITANTE' && (
+                    <Link
+                      to="/admin"
+                      className="flex items-center gap-1 text-sm font-medium hover:underline"
+                    >
+                      <LayoutDashboard size={16} />
+                      <span className="hidden sm:inline">Dashboard</span>
+                    </Link>
+                  )}
                   <button
                     onClick={handleLogout}
                     className="flex items-center gap-1 text-sm hover:underline"

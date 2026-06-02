@@ -21,7 +21,7 @@ export type UserFormData = {
   name: string;
   email: string;
   password: string;
-  role: 'ADMIN' | 'EDITOR';
+  role: 'ADMIN' | 'EDITOR' | 'VISITANTE';
 };
 
 export function UserFormDialog({
@@ -40,7 +40,7 @@ export function UserFormDialog({
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'ADMIN' | 'EDITOR'>('EDITOR');
+  const [role, setRole] = useState<'ADMIN' | 'EDITOR' | 'VISITANTE'>('EDITOR');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -132,10 +132,11 @@ export function UserFormDialog({
               <select
                 id="user-role"
                 value={role}
-                onChange={(e) => setRole(e.target.value as 'ADMIN' | 'EDITOR')}
+                onChange={(e) => setRole(e.target.value as 'ADMIN' | 'EDITOR' | 'VISITANTE')}
                 required
                 className="h-9 w-full rounded-4xl border border-input bg-input/30 px-3 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
               >
+                <option value="VISITANTE">Visitante</option>
                 <option value="EDITOR">Editor</option>
                 <option value="ADMIN">Administrador</option>
               </select>

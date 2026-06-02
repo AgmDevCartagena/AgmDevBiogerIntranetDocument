@@ -7,7 +7,7 @@ function AuthPage() {
   const { user, loading } = useAuth();
 
   if (loading) return null;
-  if (user) return <Navigate to="/admin" replace />;
+  if (user) return <Navigate to={user.role === 'VISITANTE' ? '/pages/process-map' : '/admin'} replace />;
 
   return (
     <>
