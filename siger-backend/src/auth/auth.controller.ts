@@ -28,7 +28,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const { accessToken, refreshToken, user } =
-      await this.authService.login(dto.email, dto.password);
+      await this.authService.loginWithUser(dto.name, dto.password);
     this.setAccessCookie(res, accessToken);
     this.setRefreshCookie(res, refreshToken);
     return { user, accessToken };

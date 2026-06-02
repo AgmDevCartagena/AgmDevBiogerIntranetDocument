@@ -7,7 +7,7 @@ const BCRYPT_ROUNDS = 12;
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async user(
     userWhereUniqueInput: Prisma.UserWhereUniqueInput,
@@ -19,6 +19,10 @@ export class UsersService {
 
   async findByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email, deletedAt: null } });
+  }
+
+  async findByName(name: string): Promise<User | null> {
+    return this.prisma.user.findFirst({ where: { name, deletedAt: null } });
   }
 
   async users(params: {
