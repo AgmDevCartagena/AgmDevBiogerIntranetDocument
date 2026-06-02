@@ -34,8 +34,8 @@ export function LoginForm({
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
-      navigate('/admin');
+      const loggedUser = await login(email, password);
+      navigate(loggedUser.role === 'VISITANTE' ? '/pages/process-map' : '/admin');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Credenciales inválidas');
     } finally {

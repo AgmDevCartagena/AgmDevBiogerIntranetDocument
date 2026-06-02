@@ -19,7 +19,7 @@ export type User = {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'EDITOR';
+  role: 'ADMIN' | 'EDITOR' | 'VISITANTE';
 };
 
 export default function UsersPage() {
@@ -126,7 +126,7 @@ export default function UsersPage() {
                               user.role === 'ADMIN' ? 'default' : 'secondary'
                             }
                           >
-                            {user.role === 'ADMIN' ? 'Administrador' : 'Editor'}
+                            {user.role === 'ADMIN' ? 'Administrador' : user.role === 'EDITOR' ? 'Editor' : 'Visitante'}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">

@@ -52,7 +52,7 @@ export class ItemsController {
         return this.itemsService.findAll(processSlug);
     }
 
-    @Roles('ADMIN', 'EDITOR')
+    @Public()
     @Get(':slug')
     async findBySlug(@Param('slug') slug: string) {
         return this.itemsService.findBySlug(slug);

@@ -16,7 +16,11 @@ export const router = createBrowserRouter([
       },
       {
         path: '',
-        Component: Layout,
+        element: (
+          <RequireAuth roles={['VISITANTE', 'EDITOR', 'ADMIN']}>
+            <Layout />
+          </RequireAuth>
+        ),
         children: [
           {
             index: true,

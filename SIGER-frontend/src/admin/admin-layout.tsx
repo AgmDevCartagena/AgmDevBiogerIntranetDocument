@@ -219,7 +219,7 @@ export default function AdminLayout() {
     }
   };
 
-  const roleHierarchy: Record<string, number> = { ADMIN: 2, EDITOR: 1 };
+  const roleHierarchy: Record<string, number> = { ADMIN: 2, EDITOR: 1, VISITANTE: 0 };
   const userLevel = roleHierarchy[user?.role ?? ''] ?? 0;
 
   const regularItems = navItems.filter(
@@ -249,7 +249,7 @@ export default function AdminLayout() {
     navigate('/auth');
   }
 
-  const roleLabel: Record<string, string> = { ADMIN: 'Administrador', EDITOR: 'Editor' };
+  const roleLabel: Record<string, string> = { ADMIN: 'Administrador', EDITOR: 'Editor', VISITANTE: 'Visitante' };
   const initials = user?.name
     ? user.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
     : (user?.email?.[0]?.toUpperCase() ?? '?');

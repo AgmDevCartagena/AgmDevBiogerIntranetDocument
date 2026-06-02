@@ -12,20 +12,22 @@ export type AuthUser = {
   id: string;
   name: string | null;
   email: string;
-  role: 'ADMIN' | 'EDITOR';
+  role: 'ADMIN' | 'EDITOR' | 'VISITANTE';
 };
 
 type AuthState = {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthState>({
   user: null,
   loading: true,
-  login: async () => {},
+  login: async () => {
+    throw new Error('AuthContext not initialized');
+  },
   logout: async () => {},
 });
 
@@ -61,6 +63,7 @@ export function useAuthProvider(): AuthState {
     });
     localStorage.setItem('accessToken', res.accessToken);
     setUser(res.user);
+    return res.user;
   }, []);
 
   const logout = useCallback(async () => {

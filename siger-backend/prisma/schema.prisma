@@ -1,6 +1,7 @@
 enum Role {
   ADMIN
   EDITOR
+  VISITANTE
 }
 
 generator client {
