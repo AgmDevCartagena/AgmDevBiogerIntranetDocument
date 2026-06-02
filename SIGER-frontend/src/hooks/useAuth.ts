@@ -18,7 +18,7 @@ export type AuthUser = {
 type AuthState = {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<AuthUser>;
+  login: (name: string, password: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
 };
 
@@ -56,10 +56,10 @@ export function useAuthProvider(): AuthState {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (name: string, password: string) => {
     const res = await apiFetch<{ user: AuthUser; accessToken: string }>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ name, password }),
     });
     localStorage.setItem('accessToken', res.accessToken);
     setUser(res.user);

@@ -24,7 +24,7 @@ export function LoginForm({
 }: React.ComponentProps<'div'>) {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +34,7 @@ export function LoginForm({
     setError(null);
     setSubmitting(true);
     try {
-      const loggedUser = await login(email, password);
+      const loggedUser = await login(name, password);
       navigate(loggedUser.role === 'VISITANTE' ? '/pages/process-map' : '/admin');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Credenciales inválidas');
@@ -49,20 +49,20 @@ export function LoginForm({
         <CardHeader>
           <CardTitle>Inicia sesión en tu cuenta</CardTitle>
           <CardDescription>
-            Ingresa tu correo electrónico y contraseña para iniciar sesión
+            Ingresa tu nombre de usuario y contraseña para iniciar sesión
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="email">Correo electrónico</FieldLabel>
+                <FieldLabel htmlFor="name">Nombre de usuario</FieldLabel>
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="name"
+                  type="text"
+                  placeholder="tu nombre de usuario"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   required
                 />
               </Field>

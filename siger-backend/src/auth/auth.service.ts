@@ -11,7 +11,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly usersService: UsersService,
     private readonly redisService: RedisService,
-  ) {}
+  ) { }
 
   private getAccessTtlSeconds() {
     const value = Number(process.env.JWT_ACCESS_EXPIRES_IN);
@@ -25,6 +25,41 @@ export class AuthService {
 
   async login(email: string, password: string) {
     const user = await this.usersService.user({ email });
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+
+    const passwordOk = await compare(password, user.passwordHash);
+    if (!passwordOk) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+
+    const accessToken = this.jwtService.sign(
+      { sub: user.id, role: user.role, jti: randomUUID() },
+      this.getAccessTtlSeconds(),
+    );
+
+    const refreshToken = randomUUID();
+    await this.redisService.setRefreshToken(
+      user.id,
+      refreshToken,
+      this.getRefreshTtlSeconds(),
+    );
+
+    return {
+      accessToken,
+      refreshToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    };
+  }
+
+  async loginWithUser(name: string, password: string) {
+    const user = await this.usersService.findByName(name);
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
