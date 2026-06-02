@@ -21,7 +21,6 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
-  @Throttle({ auth: { ttl: 900000, limit: 5 } })
   @Post('login')
   async login(
     @Body() dto: LoginDto,
@@ -35,7 +34,6 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ auth: { ttl: 900000, limit: 5 } })
   @Post('refresh')
   async refresh(
     @Body() dto: RefreshTokenDto,
