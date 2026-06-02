@@ -12,7 +12,7 @@ function AuthPage() {
   return (
     <>
       <Link
-        to="/"
+        to="https://biogersaesp.com/"
         className="flex ms-3 mt-3 flex-row gap-1.5 group absolute left-3 items-center"
       >
         <IconChevronLeft className="group-hover:-translate-x-1 transition-transform" />
