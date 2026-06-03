@@ -50,7 +50,7 @@ export class AuthController {
       await this.authService.refresh(token);
     this.setAccessCookie(res, accessToken);
     this.setRefreshCookie(res, refreshToken);
-    return { user };
+    return { user, accessToken };
   }
 
   @Get('me')
