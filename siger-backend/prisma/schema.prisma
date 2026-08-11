@@ -51,10 +51,11 @@ model Process {
 }
 
 model ProcessItem {
-  id        String @id @default(cuid())
+  id        String  @id @default(cuid())
   processId String
   title     String
   slug      String
+  url       String?
 
   isActive  Boolean   @default(true)
   createdAt DateTime  @default(now())

@@ -42,8 +42,9 @@ export class ItemsController {
     async create(
         @Body('processId') processId: string,
         @Body('title') title: string,
-        @Body('slug') slug: string) {
-        return this.itemsService.create(processId, title, slug);
+        @Body('slug') slug: string,
+        @Body('url') url?: string) {
+        return this.itemsService.create(processId, title, slug, url);
     }
 
     @Public()
@@ -131,9 +132,10 @@ export class ItemsController {
     async update(
         @Param('id') id: string,
         @Body('title') title?: string,
-        @Body('slug') slug?: string
+        @Body('slug') slug?: string,
+        @Body('url') url?: string
     ) {
-        return this.itemsService.update(id, title, slug);
+        return this.itemsService.update(id, title, slug, url);
     }
 
     

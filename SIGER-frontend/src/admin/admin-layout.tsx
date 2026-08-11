@@ -99,12 +99,14 @@ export default function AdminLayout() {
   // Estado para el modal de creación de sección
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newSectionTitle, setNewSectionTitle] = useState('');
+  const [newSectionUrl, setNewSectionUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Estado para edición y eliminación de sección
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editSectionId, setEditSectionId] = useState<string | null>(null);
   const [editSectionTitle, setEditSectionTitle] = useState('');
+  const [editSectionUrl, setEditSectionUrl] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -123,6 +125,7 @@ export default function AdminLayout() {
               slug: item.slug,
               label: item.title,
               path: `/admin/sig-management/${item.slug}`,
+              url: item.url ?? null,
               icon: IconFileCertificate,
               requiredRole: 'EDITOR' as const,
             }));
@@ -151,9 +154,11 @@ export default function AdminLayout() {
           processId,
           title: newSectionTitle,
           slug,
+          url: newSectionUrl.trim() || null,
         }),
       });
       setNewSectionTitle('');
+      setNewSectionUrl('');
       setIsCreateOpen(false);
       loadSections(); // Recargar la lista
     } catch (err) {
@@ -166,6 +171,7 @@ export default function AdminLayout() {
   const openEditSectionModal = (child: any) => {
     setEditSectionId(child.id);
     setEditSectionTitle(child.label);
+    setEditSectionUrl(child.url ?? '');
     setIsEditOpen(true);
   };
 
@@ -182,6 +188,7 @@ export default function AdminLayout() {
         body: JSON.stringify({
           title: editSectionTitle,
           slug,
+          url: editSectionUrl.trim() || null,
         }),
       });
       setIsEditOpen(false);
@@ -300,7 +307,11 @@ export default function AdminLayout() {
                       dropdownChildren.map((child) => (
                         <SidebarMenuItem key={child.path} className="ml-4 relative group/item">
                           <SidebarMenuButton asChild isActive={isDropdownItemActive(child.path)} tooltip={child.label}>
-                            <Link to={child.path} className="pr-12 truncate block"> <child.icon size={18} className="shrink-0" /> <span className="truncate">{child.label}</span> </Link>
+                            {child.url ? (
+                              <a href={child.url} className="pr-12 truncate block"> <child.icon size={18} className="shrink-0" /> <span className="truncate">{child.label}</span> </a>
+                            ) : (
+                              <Link to={child.path} className="pr-12 truncate block"> <child.icon size={18} className="shrink-0" /> <span className="truncate">{child.label}</span> </Link>
+                            )}
                           </SidebarMenuButton>
                           <div className="absolute right-2 top-0 flex h-full items-center gap-1 opacity-0 group-hover/item:opacity-100 transition-opacity">
                             <button
@@ -373,6 +384,19 @@ export default function AdminLayout() {
                   autoFocus
                 />
               </div>
+              <div className="grid gap-2">
+                <Label htmlFor="url">URL (opcional)</Label>
+                <Input
+                  id="url"
+                  type="url"
+                  value={newSectionUrl}
+                  onChange={(e) => setNewSectionUrl(e.target.value)}
+                  placeholder="https://ejemplo.com"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Si se indica, la sección redirigirá a esta URL en lugar de abrir la página interna.
+                </p>
+              </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
@@ -406,6 +430,19 @@ export default function AdminLayout() {
                   placeholder="Ej: Mapas de procesos"
                   autoFocus
                 />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="edit-url">URL (opcional)</Label>
+                <Input
+                  id="edit-url"
+                  type="url"
+                  value={editSectionUrl}
+                  onChange={(e) => setEditSectionUrl(e.target.value)}
+                  placeholder="https://ejemplo.com"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Si se indica, la sección redirigirá a esta URL en lugar de abrir la página interna.
+                </p>
               </div>
             </div>
             <DialogFooter>
