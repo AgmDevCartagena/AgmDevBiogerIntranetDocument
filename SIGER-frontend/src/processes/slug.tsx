@@ -291,6 +291,7 @@ function ProcessPage() {
       key: item.slug,
       label: item.title,
       icon: IconTarget,
+      url: item.url ?? null,
     }))
     : [];
 
@@ -309,19 +310,30 @@ function ProcessPage() {
         {/* Sidebar */}
         <nav className="flex flex-col gap-1 rounded-lg border bg-card p-2">
           {visibleTabs.map((tab: any) => (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={cn(
-                'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors text-left',
-                activeTab === tab.key
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-            >
-              <tab.icon size={18} />
-              {tab.label}
-            </button>
+            tab.url ? (
+              <a
+                key={tab.key}
+                href={tab.url}
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors text-left text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <tab.icon size={18} />
+                {tab.label}
+              </a>
+            ) : (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={cn(
+                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors text-left',
+                  activeTab === tab.key
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                <tab.icon size={18} />
+                {tab.label}
+              </button>
+            )
           ))}
         </nav>
 

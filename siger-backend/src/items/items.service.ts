@@ -30,6 +30,7 @@ export class ItemsService {
                 id: true,
                 title: true,
                 slug: true,
+                url: true,
                 documents: {
                     where: { isActive: true, deletedAt: null },
                     select: {
@@ -88,7 +89,7 @@ export class ItemsService {
         })
     }
 
-    async create(processId: string, title: string, slug: string) {
+    async create(processId: string, title: string, slug: string, url?: string) {
         if (!processId || !title || !slug) {
             throw new BadRequestException('processId, title and slug are required');
         }
@@ -97,6 +98,7 @@ export class ItemsService {
             data: {
                 title,
                 slug,
+                url: url || null,
                 process: {
                     connect: { id: processId }
                 }
@@ -104,7 +106,7 @@ export class ItemsService {
         })
     }
 
-    async update(id: string, title?: string, slug?: string) {
+    async update(id: string, title?: string, slug?: string, url?: string) {
         if (!id) {
             throw new BadRequestException('id is required');
         }
@@ -117,7 +119,8 @@ export class ItemsService {
             },
             data: {
                 ...(title && { title }),
-                ...(slug && { slug })
+                ...(slug && { slug }),
+                ...(url !== undefined && { url: url || null })
             }
         })
     }

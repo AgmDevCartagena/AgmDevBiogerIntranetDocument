@@ -50,6 +50,7 @@ export class ProcessService {
             id: true,
             title: true,
             slug: true,
+            url: true,
             documents: {
               where: { isActive: true, deletedAt: null },
               select: DOCUMENT_SELECT,
