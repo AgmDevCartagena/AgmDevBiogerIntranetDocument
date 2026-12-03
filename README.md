@@ -1,6 +1,6 @@
-# SIGER — Documentación del Sistema
+# GAN DYNAMIC — Documentación del Sistema
 
-> **Sistema Integrado de Gestión de Bioger S.A.E.S.P**
+> **Sistema Integrado de Gestión de GAN DYNAMIC**
 > Versión 1.0 — Marzo 2026
 
 ---
@@ -25,7 +25,7 @@
 
 ## 1. Descripción General
 
-SIGER (Sistema Integrado de Gestión) es una intranet web para Bioger S.A.E.S.P que centraliza:
+El Sistema Integrado de Gestión es una intranet web para GAN DYNAMIC que centraliza:
 
 - El **mapa de procesos** organizacional interactivo.
 - La **gestión documental** del Sistema de Gestión Integrado (SIG).
@@ -40,13 +40,13 @@ El sistema reemplaza un prototipo HTML/CSS estático por una plataforma con aute
 
 ### 2.1 Mapa de Procesos
 
-Página principal del sistema que presenta el mapa de procesos organizacional de Bioger. Los procesos están organizados en categorías:
+Página principal del sistema que presenta el mapa de procesos organizacional de GAN DYNAMIC. Los procesos están organizados en categorías:
 
 | Categoría visual en el mapa | Procesos                                                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Estratégicos                | Direccionamiento Estratégico y Mejora Continua                                                                                       |
-| Misionales                  | Gestión Comercial, Gestión de Operaciones, Disposición Final                                                                         |
-| Apoyo                       | Gestión Administrativa y Financiera, Gestión del Talento Humano, Gestión de Compras y Mantenimiento, Gestión de Logística y de Apoyo |
+| Estratégicos                | Gestión Estratégica y Mejora Continua                                                                                       |
+| Misionales                  | Gestión Comercial, Gestión de Operaciones                                                                         |
+| Apoyo                       | Gestión Administrativa y Financiera, Gestión de Talento Humano, Gestión de Mantenimiento |
 
 Elementos laterales del diagrama:
 
@@ -539,7 +539,7 @@ El sistema soporta dos backends de almacenamiento, controlados por la variable `
 
 Almacenamiento S3-compatible para producción.
 
-- **Bucket**: configurable vía `MINIO_BUCKET_NAME` (default: `siger-docs`).
+- **Bucket**: configurable vía `MINIO_BUCKET_NAME` (default: `gandynamic-docs`).
 - **Auto-creación**: el bucket se crea automáticamente al iniciar el backend si no existe.
 - **Consola web**: disponible en el puerto 9001 para administración visual.
 
@@ -596,12 +596,12 @@ Importante de negocio:
 Desde la raíz del proyecto:
 
 - `docker-compose.yml` (orquestación completa)
-- `siger-backend/.env.docker` (variables del backend)
+- `siger-backend/.env.docker.gandynamic` (variables del backend)
 - `SIGER-frontend/` y `siger-backend/` con sus Dockerfile
 
 ### 10.4 Configuración de almacenamiento (obligatorio elegir)
 
-SIGER soporta dos modos vía `FILE_STORAGE_TYPE`:
+El sistema soporta dos modos vía `FILE_STORAGE_TYPE`:
 
 1. `bucket` (MinIO/S3 compatible)
 2. `local` (filesystem local o NAS montada)
@@ -610,7 +610,7 @@ SIGER soporta dos modos vía `FILE_STORAGE_TYPE`:
 
 Usar cuando se desea almacenamiento tipo bucket.
 
-Variables clave en `siger-backend/.env.docker`:
+Variables clave en `siger-backend/.env.docker.gandynamic`:
 
 ```env
 FILE_STORAGE_TYPE="bucket"
@@ -619,7 +619,7 @@ MINIO_PORT=9000
 MINIO_USE_SSL=false
 MINIO_ACCESS_KEY="minioadmin"
 MINIO_SECRET_KEY="minioadmin"
-MINIO_BUCKET_NAME="siger-docs"
+MINIO_BUCKET_NAME="gandynamic-docs"
 ```
 
 #### Opción B: Local/NAS (`FILE_STORAGE_TYPE=local`)
@@ -638,7 +638,7 @@ Para NAS en Docker, montar la ruta en el contenedor backend y usar la misma ruta
 ```yaml
 backend:
   volumes:
-    - /mnt/nas/siger-docs:/mnt/storage
+    - /mnt/nas/gandynamic-docs:/mnt/storage
 ```
 
 Notas:
@@ -653,7 +653,7 @@ Actualizar como mínimo:
 
 ```env
 JWT_SECRET="<secreto-largo-y-aleatorio>"
-DATABASE_URL="postgresql://usuario:password_segura@postgres:5432/siger_db"
+DATABASE_URL="postgresql://usuario:password_segura@postgres:5432/gandynamic_db"
 FRONTEND_URL="https://tu-dominio"
 ```
 
@@ -707,6 +707,8 @@ Primera ejecución:
 docker compose exec backend npx tsx prisma/seed.ts
 ```
 
+> El seed requiere `ADMIN_PASSWORD` (y opcionalmente `ADMIN_EMAIL`) para crear el administrador. Se detiene si la base de datos contiene procesos de BIOGER.
+
 Resultado esperado:
 
 - Procesos base precargados.
@@ -735,8 +737,8 @@ docker compose up -d --build
 
 ### 10.10 Backups recomendados
 
-- PostgreSQL: volumen `siger_postgres_data`.
-- MinIO: volumen `siger_minio_data` (si `bucket`).
+- PostgreSQL: volumen `gandynamic_postgres_data`.
+- MinIO: volumen `gandynamic_minio_data` (si `bucket`).
 - NAS/local: respaldar la ruta de `FILE_STORAGE_BASE_PATH` (si `local`).
 
 ### 10.11 Troubleshooting rápido
@@ -764,7 +766,7 @@ docker compose up -d --build
 
 ## 11. Variables de Entorno
 
-### 11.1 Backend (`siger-backend/.env.docker`)
+### 11.1 Backend (`siger-backend/.env.docker.gandynamic`)
 
 #### Base de Datos
 
@@ -804,7 +806,7 @@ docker compose up -d --build
 | `MINIO_USE_SSL`     |    ❌     | `false`      | Usar HTTPS para MinIO.     |
 | `MINIO_ACCESS_KEY`  |    ❌     | `minioadmin` | Access key de MinIO.       |
 | `MINIO_SECRET_KEY`  |    ❌     | `minioadmin` | Secret key de MinIO.       |
-| `MINIO_BUCKET_NAME` |    ❌     | `siger-docs` | Nombre del bucket.         |
+| `MINIO_BUCKET_NAME` |    ❌     | `gandynamic-docs` | Nombre del bucket.         |
 
 #### Aplicación
 
@@ -827,7 +829,7 @@ docker compose up -d --build
 ```env
 # === Backend (.env.docker) ===
 
-DATABASE_URL="postgresql://siger_prod:S3cur3P@ssw0rd!@postgres:5432/siger_db"
+DATABASE_URL="postgresql://siger_prod:S3cur3P@ssw0rd!@postgres:5432/gandynamic_db"
 
 FILE_STORAGE_TYPE="bucket"
 
@@ -839,13 +841,13 @@ MINIO_PORT=9000
 MINIO_USE_SSL=false
 MINIO_ACCESS_KEY="prod-access-key"
 MINIO_SECRET_KEY="prod-secret-key-min-32-chars"
-MINIO_BUCKET_NAME="siger-docs"
+MINIO_BUCKET_NAME="gandynamic-docs"
 
 JWT_SECRET="$(openssl rand -base64 32)"
 JWT_ACCESS_EXPIRES_IN=900
 JWT_REFRESH_EXPIRES_IN=604800
 
-FRONTEND_URL="https://siger.bioger.gov.co"
+FRONTEND_URL="https://intranet.example.com"
 PORT=3000
 NODE_ENV=production
 ```
@@ -855,7 +857,7 @@ NODE_ENV=production
 ```env
 # === Backend (.env.docker) ===
 
-DATABASE_URL="postgresql://siger_prod:password_segura@postgres:5432/siger_db"
+DATABASE_URL="postgresql://siger_prod:password_segura@postgres:5432/gandynamic_db"
 
 FILE_STORAGE_TYPE="local"
 FILE_STORAGE_BASE_PATH="/mnt/storage"
@@ -867,7 +869,7 @@ JWT_SECRET="<secreto-largo-y-aleatorio>"
 JWT_ACCESS_EXPIRES_IN=900
 JWT_REFRESH_EXPIRES_IN=604800
 
-FRONTEND_URL="https://siger.bioger.gov.co"
+FRONTEND_URL="https://intranet.example.com"
 PORT=3000
 NODE_ENV=production
 ```
@@ -877,7 +879,7 @@ Adicionalmente en `docker-compose.yml` del despliegue, montar la NAS:
 ```yaml
 backend:
   volumes:
-    - /mnt/nas/siger-docs:/mnt/storage
+    - /mnt/nas/gandynamic-docs:/mnt/storage
 ```
 
 ---

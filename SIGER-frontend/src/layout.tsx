@@ -29,7 +29,7 @@ function LayoutContent() {
       <ProcessesNavbar />
 
       <SidebarInset>
-        <header className="flex bg-primary h-16 shrink-0 items-center justify-around gap-4 border-b px-4">
+        <header className="flex bg-secondary h-16 shrink-0 items-center justify-end gap-4 md:justify-around border-b px-4">
           <Breadcrumb className="hidden md:flex">
             <BreadcrumbList>
               {breadcrumbs.map((item, index) => (

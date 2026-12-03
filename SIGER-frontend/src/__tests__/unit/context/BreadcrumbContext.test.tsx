@@ -19,7 +19,7 @@ function TestConsumer() {
 }
 
 describe('BreadcrumbContext', () => {
-  it('should provide SIGER as default breadcrumb', () => {
+  it('should provide GAN DYNAMIC as default breadcrumb', () => {
     render(
       <BreadcrumbProvider>
         <TestConsumer />
@@ -28,7 +28,7 @@ describe('BreadcrumbContext', () => {
 
     const items = screen.getByTestId('crumbs').querySelectorAll('li');
     expect(items).toHaveLength(1);
-    expect(items[0].textContent).toBe('SIGER');
+    expect(items[0].textContent).toBe('GAN DYNAMIC');
   });
 
   it('should update breadcrumbs when setBreadcrumbs is called', () => {
@@ -44,7 +44,7 @@ describe('BreadcrumbContext', () => {
 
     const items = screen.getByTestId('crumbs').querySelectorAll('li');
     expect(items).toHaveLength(2);
-    expect(items[0].textContent).toBe('SIGER');
+    expect(items[0].textContent).toBe('GAN DYNAMIC');
     expect(items[1].textContent).toBe('Procesos');
   });
 

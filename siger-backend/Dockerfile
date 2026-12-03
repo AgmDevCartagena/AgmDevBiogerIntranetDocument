@@ -14,7 +14,7 @@ RUN npm install
 
 COPY src ./src
 
-ENV DATABASE_URL="postgresql://siger_user:siger_pass@postgres:5432/siger_db"
+ENV DATABASE_URL="postgresql://siger_user:siger_pass@postgres:5432/gandynamic_db"
 
 RUN npx prisma generate
 RUN npm run build

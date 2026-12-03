@@ -1,30 +1,32 @@
+name: gandynamic
+
 services:
   postgres:
     image: postgres:16
-    container_name: siger-postgres
+    container_name: gandynamic-postgres
     environment:
       POSTGRES_USER: siger_user
       POSTGRES_PASSWORD: siger_pass
-      POSTGRES_DB: siger_db
+      POSTGRES_DB: gandynamic_db
     ports:
       - "5432:5432"
     volumes:
-      - siger_postgres_data:/var/lib/postgresql/data
+      - gandynamic_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U siger_user -d siger_db"]
+      test: ["CMD-SHELL", "pg_isready -U siger_user -d gandynamic_db"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7
-    container_name: siger-redis
+    container_name: gandynamic-redis
     ports:
       - "6379:6379"
 
   minio:
     image: minio/minio:latest
-    container_name: siger-minio
+    container_name: gandynamic-minio
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -33,14 +35,14 @@ services:
       - "9000:9000"
       - "9001:9001"
     volumes:
-      - siger_minio_data:/data
+      - gandynamic_minio_data:/data
 
   backend:
     build:
       context: ./siger-backend
-    container_name: siger-backend
+    container_name: gandynamic-backend
     env_file:
-      - ./siger-backend/.env.docker
+      - ./siger-backend/.env.docker.gandynamic
     ports:
       - "3000:3000"
     volumes:
@@ -59,12 +61,12 @@ services:
   frontend:
     build:
       context: ./SIGER-frontend
-    container_name: siger-frontend
+    container_name: gandynamic-frontend
     ports:
       - "80:80"
     depends_on:
       - backend
 
 volumes:
-  siger_postgres_data:
-  siger_minio_data:
+  gandynamic_postgres_data:
+  gandynamic_minio_data:

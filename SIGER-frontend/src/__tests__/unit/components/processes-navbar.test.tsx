@@ -17,19 +17,19 @@ describe('ProcessesNavbar', () => {
     expect(screen.getByText('Gestión Integral')).toBeInTheDocument();
     expect(screen.getByText('Mapa de Procesos')).toBeInTheDocument();
     expect(screen.getByText('Objetivos del SIG')).toBeInTheDocument();
-    expect(screen.getByText('Políticas del SIG')).toBeInTheDocument();
+    expect(screen.getByText('Política Integral')).toBeInTheDocument();
   });
 
   it('should highlight active link', () => {
     renderNavbar('/pages/process-map');
     const activeLink = screen.getByText('Mapa de Procesos');
-    expect(activeLink.className).toContain('border-primary');
+    expect(activeLink.className).toContain('bg-primary');
   });
 
   it('should not highlight inactive links', () => {
     renderNavbar('/pages/process-map');
     const inactiveLink = screen.getByText('Gestión Integral');
-    expect(inactiveLink.className).not.toContain('border-primary');
+    expect(inactiveLink.className).not.toContain('bg-primary');
   });
 
   it('should have correct link targets', () => {

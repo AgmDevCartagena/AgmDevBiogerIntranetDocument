@@ -21,7 +21,7 @@ export function BreadcrumbProvider({ children }: { children: ReactNode }) {
   >([]);
 
   const breadcrumbItems: BreadcrumbItem[] = [
-    { label: 'SIGER', path: '/' },
+    { label: 'GAN DYNAMIC', path: '/' },
     ...breadcrumbs.map(([label, path]) => ({ label, path })),
   ];
 

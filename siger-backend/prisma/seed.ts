@@ -8,8 +8,8 @@ const BCRYPT_ROUNDS = 12;
 const PROCESSES = [
   // Procesos Estratégicos
   {
-    slug: 'direccionamiento-estrategico-y-mejora-continua',
-    name: 'Direccionamiento Estratégico y Mejora Continua',
+    slug: 'gestion-estrategica-y-mejora-continua',
+    name: 'Gestión Estratégica y Mejora Continua',
   },
 
   // Procesos Misionales
@@ -21,10 +21,6 @@ const PROCESSES = [
     slug: 'gestion-de-operaciones',
     name: 'Gestión de Operaciones',
   },
-  {
-    slug: 'disposicion-final',
-    name: 'Disposición Final',
-  },
 
   // Procesos de Apoyo
   {
@@ -32,12 +28,8 @@ const PROCESSES = [
     name: 'Gestión Administrativa y Financiera',
   },
   {
-    slug: 'gestion-del-talento-humano',
-    name: 'Gestión del Talento Humano',
-  },
-  {
-    slug: 'gestion-de-compras',
-    name: 'Gestión de Compras',
+    slug: 'gestion-de-talento-humano',
+    name: 'Gestión de Talento Humano',
   },
   {
     slug: 'gestion-de-mantenimiento',
@@ -124,6 +116,18 @@ async function main() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
   const prisma = new PrismaClient({ adapter });
 
+  // Otra rama de este repositorio atiende a BIOGER con su propia base de datos.
+  // Si DATABASE_URL apunta a ella, no se debe mezclar información.
+  const foreignProcess = await prisma.process.findUnique({
+    where: { slug: 'disposicion-final' },
+  });
+  if (foreignProcess) {
+    await prisma.$disconnect();
+    throw new Error(
+      'La base de datos contiene procesos de BIOGER. Revisa DATABASE_URL antes de ejecutar el seed de GAN DYNAMIC.',
+    );
+  }
+
   // Seed processes (upsert to be idempotent)
   for (const p of PROCESSES) {
     await prisma.process.upsert({
@@ -147,12 +151,16 @@ async function main() {
   console.log('✓ Secciones base creadas/actualizadas para cada proceso');
 
   // Seed default admin user
-  const adminEmail = 'admin@bioger.gov.co';
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@gandynamic.local';
   const existing = await prisma.user.findUnique({
     where: { email: adminEmail },
   });
   if (!existing) {
-    const passwordHash = await hash('admin1234', BCRYPT_ROUNDS);
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword) {
+      throw new Error('Define ADMIN_PASSWORD para crear el administrador.');
+    }
+    const passwordHash = await hash(adminPassword, BCRYPT_ROUNDS);
     await prisma.user.create({
       data: {
         email: adminEmail,
@@ -161,7 +169,7 @@ async function main() {
         role: 'ADMIN',
       },
     });
-    console.log(`✓ Usuario admin creado (${adminEmail} / admin1234)`);
+    console.log(`✓ Usuario admin creado (${adminEmail})`);
   } else {
     console.log(`✓ Usuario admin ya existe (${adminEmail})`);
   }

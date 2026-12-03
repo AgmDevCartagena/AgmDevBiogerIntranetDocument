@@ -3,9 +3,9 @@ import { renderHook } from '@testing-library/react';
 import { useBreadcrumbs } from '@/hooks/useBreadcrumbs';
 
 describe('useBreadcrumbs', () => {
-  it('should always include SIGER as first item', () => {
+  it('should always include GAN DYNAMIC as first item', () => {
     const { result } = renderHook(() => useBreadcrumbs([]));
-    expect(result.current).toEqual([{ label: 'SIGER', path: '/' }]);
+    expect(result.current).toEqual([{ label: 'GAN DYNAMIC', path: '/' }]);
   });
 
   it('should append provided items', () => {
@@ -17,7 +17,7 @@ describe('useBreadcrumbs', () => {
     );
 
     expect(result.current).toEqual([
-      { label: 'SIGER', path: '/' },
+      { label: 'GAN DYNAMIC', path: '/' },
       { label: 'Procesos', path: '/processes' },
       { label: 'Gestión Comercial', path: '/processes/gestion-comercial' },
     ]);
